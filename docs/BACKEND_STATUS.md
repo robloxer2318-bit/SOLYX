@@ -18,14 +18,14 @@ This file records verified backend state; it is not a claim that the client appl
 - Friend-request UPDATE protection keeps sender/receiver immutable and restricts pending responses to the recipient.
 - Direct execution of trigger-returning functions is restricted.
 - Anonymous execution is restricted for user-scoped RPC functions.
-- A subset of public SECURITY DEFINER functions now uses an empty search_path with schema-qualified application objects.
+- Public SECURITY DEFINER functions and trigger functions reviewed in the current pass use an empty search_path with schema-qualified application objects. A database check found zero public SECURITY DEFINER functions still using search_path=public.\n- Trigger-returning functions are not directly executable by authenticated or anonymous API roles.
 - The Telegram publication Edge Function and latest-release metadata Edge Function are deployed.
 
 ## Outstanding security work
 
 - Supabase Auth leaked-password protection is disabled and needs to be enabled in project settings.
 - Remaining SECURITY DEFINER functions require individual review. The current linter reports authenticated execution warnings for privileged functions; some are intentionally callable and enforce authorization internally, but every entry needs a caller/authorization review.
-- Four performance warnings for multiple permissive policies were previously observed and need policy-by-policy semantic review.
+- The current performance linter reports no warnings. Four multiple-permissive-policy warnings seen earlier were subsequently cleared by later database changes.
 - End-to-end tests from real authenticated and anonymous client sessions have not yet been completed.
 
 ## Release readiness
