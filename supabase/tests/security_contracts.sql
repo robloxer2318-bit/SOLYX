@@ -104,6 +104,11 @@ BEGIN
     RAISE EXCEPTION 'pinning must reject deleted messages and lock the message row';
   END IF;
 
+  IF position('c.deleted_at IS NULL' in pg_get_functiondef('public.solyx_toggle_dm_reaction(uuid,text)'::regprocedure)) = 0
+     OR position('FOR UPDATE OF c' in pg_get_functiondef('public.solyx_toggle_dm_reaction(uuid,text)'::regprocedure)) = 0 THEN
+    RAISE EXCEPTION 'reactions must reject deleted messages and lock the message row';
+  END IF;
+
   IF coalesce(array_to_string((SELECT p.proconfig FROM pg_proc p WHERE p.oid = 'public.solyx_get_my_privacy_settings()'::regprocedure), ','), '') NOT LIKE '%search_path=""%'
      OR coalesce(array_to_string((SELECT p.proconfig FROM pg_proc p WHERE p.oid = 'public.solyx_update_my_privacy_settings(text,text,text,boolean,uuid[])'::regprocedure), ','), '') NOT LIKE '%search_path=""%' THEN
     RAISE EXCEPTION 'privacy RPCs must use an empty search_path';
