@@ -6,7 +6,7 @@ This file records verified backend state; it is not a claim that the client appl
 
 - Project: SOLYX Core.
 - Current database migration history contains 61 entries as of 27 December 2026.
-- The latest recorded migration is `20261227145000_serialize_clan_member_leave`.
+- The latest recorded migration is `20261227152217_serialize_clan_member_leave`.
 - The repository is being brought into alignment incrementally. Twelve recent migrations are mirrored; 49 historical migration SQL sources are not yet recovered. See `docs/MIGRATION_HISTORY_GAP.md`. Do not treat this repository as a complete, reproducible database baseline yet.
 
 ## Verified controls
