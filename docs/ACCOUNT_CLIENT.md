@@ -9,6 +9,7 @@ The repository now includes a first web client for SOLYX Account.
 - Password reset email flow.
 - Password update after the recovery link is opened.
 - Session persistence and sign-out.
+- Network-failure handling for session restoration, profile/settings loading, profile saves, avatar uploads (including best-effort cleanup), privacy saves, password changes, and sign-out; operations always release the busy state after failures.
 - Initial profile creation and display-name editing through `public.solyx_profiles`.
 - Avatar upload to the public `solyx-avatars` bucket, restricted to the signed-in user's storage folder.
 - Privacy settings for presence, friend requests, direct messages, search visibility, and selected-friend presence allowlists.
@@ -41,4 +42,4 @@ Never use a Supabase service-role key in any variable prefixed with `VITE_`. Vit
 - No production domain is configured.
 - No OAuth providers are configured in this client.
 - Account deletion, MFA enrollment, and device/session management are not implemented.
-- Browser build and live Auth flow must pass CI and a real project smoke test before the client is called production-ready.
+- CI verifies dependency installation, TypeScript, and the production browser build. Live Auth flow still needs a real authenticated project smoke test before the client is called production-ready.
