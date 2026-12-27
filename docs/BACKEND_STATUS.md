@@ -18,7 +18,12 @@ This file records verified backend state; it is not a claim that the client appl
 - Friend-request UPDATE protection keeps sender/receiver immutable and restricts pending responses to the recipient.
 - Direct execution of trigger-returning functions is restricted.
 - Anonymous execution is restricted for user-scoped RPC functions.
-- Public SECURITY DEFINER functions and trigger functions reviewed in the current pass use an empty search_path with schema-qualified application objects. A database check found zero public SECURITY DEFINER functions still using search_path=public.\n- Trigger-returning functions are not directly executable by authenticated or anonymous API roles.\n- Group, clan, DM edit/delete, pin, and reaction write RPCs now use SECURITY DEFINER with an empty search_path and explicit caller/member/role checks because their underlying tables intentionally have no direct client write policies.\n- Unique indexes enforce one clan per user, one leader per clan, and one owner per group. DM creation is serialized per canonical user pair; group-member additions and removals are serialized per conversation. When the final group owner leaves an empty group, the group is now disbanded and dependent rows are cascade-deleted.\n- Anonymous API access to public tables is restricted to SELECT on `app_releases`; anonymous INSERT, UPDATE, DELETE and sequence access were revoked.\n- Anonymous execution of public RPC functions is now zero; implicit `PUBLIC EXECUTE` grants on existing public functions were revoked. Authenticated RPC grants remain in place.
+- Public SECURITY DEFINER functions and trigger functions reviewed in the current pass use an empty search_path with schema-qualified application objects. A database check found zero public SECURITY DEFINER functions still using search_path=public.
+- Trigger-returning functions are not directly executable by authenticated or anonymous API roles.
+- Group, clan, DM edit/delete, pin, and reaction write RPCs now use SECURITY DEFINER with an empty search_path and explicit caller/member/role checks because their underlying tables intentionally have no direct client write policies.
+- Unique indexes enforce one clan per user, one leader per clan, and one owner per group. DM creation is serialized per canonical user pair; group-member additions and removals are serialized per conversation. When the final group owner leaves an empty group, the group is now disbanded and dependent rows are cascade-deleted.
+- Anonymous API access to public tables is restricted to SELECT on `app_releases`; anonymous INSERT, UPDATE, DELETE and sequence access were revoked.
+- Anonymous execution of public RPC functions is now zero; implicit `PUBLIC EXECUTE` grants on existing public functions were revoked. Authenticated RPC grants remain in place.
 - The Telegram publication Edge Function and latest-release metadata Edge Function are deployed.
 
 ## Outstanding security work
@@ -30,6 +35,8 @@ This file records verified backend state; it is not a claim that the client appl
 
 ## Release readiness
 
-- No published release row or downloadable release artifact is present.\n- Group/clan and DM write RPC definitions have been hardened, but real multi-user end-to-end tests are still required to confirm all flows under authenticated sessions.
-- Initial SOLYX Account web client is present; GitHub Actions successfully completed TypeScript typecheck and production build. Live Auth smoke tests and deployment are still outstanding.\n- No desktop launcher installer or release package is present in this repository yet.
+- No published release row or downloadable release artifact is present.
+- Group/clan and DM write RPC definitions have been hardened, but real multi-user end-to-end tests are still required to confirm all flows under authenticated sessions.
+- Initial SOLYX Account web client is present; GitHub Actions successfully completed TypeScript typecheck and production build. Live Auth smoke tests and deployment are still outstanding.
+- No desktop launcher installer or release package is present in this repository yet.
 - Do not announce a production-ready release until authentication, authorization, packaging, installation, upgrade, and rollback tests pass.
