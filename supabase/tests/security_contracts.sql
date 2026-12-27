@@ -223,6 +223,37 @@ BEGIN
     RAISE EXCEPTION 'group_add_members must lock invited user pairs before membership checks';
   END IF;
 
+  IF position('pg_advisory_xact_lock' IN pg_get_functiondef('public.solyx_can_send_conversation_message(uuid)'::regprocedure)) = 0
+     OR position('pg_advisory_xact_lock' IN pg_get_functiondef('public.solyx_can_send_conversation_message(uuid)'::regprocedure))
+        > position('solyx_is_blocked_between' IN pg_get_functiondef('public.solyx_can_send_conversation_message(uuid)'::regprocedure))
+     OR NOT has_function_privilege('authenticated', 'public.solyx_can_send_conversation_message(uuid)'::regprocedure, 'EXECUTE')
+     OR has_function_privilege('anon', 'public.solyx_can_send_conversation_message(uuid)'::regprocedure, 'EXECUTE') THEN
+    RAISE EXCEPTION 'conversation send helper must serialize pair checks and remain authenticated-only';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'chat_messages'
+      AND policyname = 'messages_insert_member_allowed'
+      AND cmd = 'INSERT'
+      AND coalesce(with_check, '') LIKE '%solyx_can_send_conversation_message%'
+  ) THEN
+    RAISE EXCEPTION 'chat message INSERT policy must apply block-aware conversation send checks';
+  END IF;
+
+  IF position('solyx_can_send_conversation_message' IN pg_get_functiondef('public.solyx_enforce_block_on_dm_message()'::regprocedure)) = 0
+     OR has_function_privilege('authenticated', 'public.solyx_enforce_block_on_dm_message()'::regprocedure, 'EXECUTE')
+     OR has_function_privilege('anon', 'public.solyx_enforce_block_on_dm_message()'::regprocedure, 'EXECUTE') THEN
+    RAISE EXCEPTION 'chat message BEFORE trigger must use the lock-aware helper and remain trigger-only';
+  END IF;
+
+  IF position('solyx_can_send_conversation_message' IN pg_get_functiondef('public.solyx_pin_dm_message(uuid)'::regprocedure)) = 0
+     OR position('solyx_can_send_conversation_message' IN pg_get_functiondef('public.solyx_toggle_dm_reaction(uuid,text)'::regprocedure)) = 0 THEN
+    RAISE EXCEPTION 'pin and reaction RPCs must enforce the same blocked-conversation rule';
+  END IF;
+
   FOR f IN
     SELECT p.oid::regprocedure AS signature
     FROM pg_proc p
