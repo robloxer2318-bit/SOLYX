@@ -1,6 +1,6 @@
 # Supabase migration history gap
 
-The live SOLYX Core database currently records **60 migrations**. The repository mirrors the **11 recent migrations** listed under `supabase/migrations/` from the 27 December 2026 hardening pass.
+The live SOLYX Core database currently records **61 migrations**. The repository mirrors the **12 recent migrations** listed under `supabase/migrations/` from the 27 December 2026 hardening pass.
 
 The SQL source for the earlier **49 migrations** is not available through the connected migration-history listing, which exposes version/name metadata but not the original SQL bodies. Those migrations are listed here so they are not silently forgotten. Do not run a reconstructed baseline over the live project as a substitute for the original migration source.
 
