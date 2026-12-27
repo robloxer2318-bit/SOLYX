@@ -97,7 +97,10 @@ export default function App() {
 
       const { data: created, error: createError } = await supabase!
         .from("solyx_profiles")
-        .insert({ user_id: user.id, display_name: fallbackName })
+        .upsert(
+          { user_id: user.id, display_name: fallbackName },
+          { onConflict: "user_id" },
+        )
         .select("user_id,display_name,avatar_url,avatar_path")
         .single();
 
@@ -152,10 +155,19 @@ export default function App() {
 
     try {
       if (mode === "signup") {
+        const cleanDisplayName = displayName.trim();
+        if (cleanDisplayName.length < 1 || cleanDisplayName.length > 48) {
+          setError("Имя должно содержать от 1 до 48 символов.");
+          return;
+        }
+        if (password.length < 8) {
+          setError("Пароль должен содержать минимум 8 символов.");
+          return;
+        }
         const { data, error: authError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { data: { display_name: displayName.trim() } },
+          options: { data: { display_name: cleanDisplayName } },
         });
         if (authError) throw authError;
         if (data.session) {
