@@ -1,0 +1,5 @@
+[functions.solyx-latest-release]
+verify_jwt = false
+
+[functions.solyx-telegram-publish]
+verify_jwt = false
