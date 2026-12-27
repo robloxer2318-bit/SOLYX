@@ -29,6 +29,16 @@ BEGIN
     RAISE EXCEPTION 'global chat RLS must hide messages from users blocked by the current account';
   END IF;
 
+  IF (
+    SELECT count(*)
+    FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'global_chat_messages'
+      AND cmd = 'SELECT'
+  ) <> 1 THEN
+    RAISE EXCEPTION 'global chat must not have additional permissive SELECT policies that bypass block visibility';
+  END IF;
+
   IF NOT has_function_privilege('authenticated', 'public.solyx_should_hide_global_message(uuid)'::regprocedure, 'EXECUTE')
      OR has_function_privilege('anon', 'public.solyx_should_hide_global_message(uuid)'::regprocedure, 'EXECUTE') THEN
     RAISE EXCEPTION 'global chat block-visibility helper grants are incorrect';
