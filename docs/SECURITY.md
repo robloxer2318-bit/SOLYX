@@ -25,7 +25,6 @@
 ## Current known follow-ups
 
 - Review remaining SECURITY DEFINER functions individually; do not blanket-revoke them without understanding callers.
-- Review remaining multiple-permissive-policy linter warnings and confirm whether overlapping policies are intentional.
 - Enable and verify leaked-password protection in Supabase Auth settings.
 - Perform end-to-end authorization tests from an untrusted client before release.
 
