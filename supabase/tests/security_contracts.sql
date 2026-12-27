@@ -1,0 +1,97 @@
+-- Run from the Supabase SQL editor as the database owner.
+-- This script creates no rows. It verifies anonymous privilege boundaries,
+-- key uniqueness indexes, and that mutation RPCs reject missing authentication.
+
+DO $test$
+DECLARE
+  f record;
+BEGIN
+  IF has_table_privilege('anon', 'public.solyx_profiles', 'INSERT')
+     OR has_table_privilege('anon', 'public.solyx_profiles', 'UPDATE')
+     OR has_table_privilege('anon', 'public.solyx_profiles', 'DELETE') THEN
+    RAISE EXCEPTION 'anon unexpectedly has profile write privileges';
+  END IF;
+
+  IF NOT has_table_privilege('anon', 'public.app_releases', 'SELECT') THEN
+    RAISE EXCEPTION 'anon release metadata read privilege is missing';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND has_function_privilege('anon', p.oid, 'EXECUTE')
+  ) THEN
+    RAISE EXCEPTION 'anon can execute a public RPC';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.prosecdef
+      AND coalesce(array_to_string(p.proconfig, ','), '') LIKE '%search_path=public%'
+  ) THEN
+    RAISE EXCEPTION 'a public SECURITY DEFINER function still uses search_path=public';
+  END IF;
+
+  IF to_regclass('public.solyx_clan_members_one_clan_per_user') IS NULL
+     OR to_regclass('public.solyx_clan_members_one_leader_per_clan') IS NULL
+     OR to_regclass('public.solyx_group_roles_one_owner_per_conversation') IS NULL THEN
+    RAISE EXCEPTION 'one or more uniqueness indexes are missing';
+  END IF;
+
+  FOR f IN
+    SELECT p.oid::regprocedure AS signature
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.proname IN (
+        'solyx_start_dm','solyx_clan_create','solyx_clan_leave',
+        'solyx_clan_request_join','solyx_clan_review_join',
+        'solyx_clan_set_role','solyx_clan_transfer_leader',
+        'solyx_create_group','solyx_group_add_members',
+        'solyx_group_remove_member','solyx_group_set_avatar',
+        'solyx_group_set_name','solyx_group_transfer_owner',
+        'solyx_delete_dm_message','solyx_edit_dm_message',
+        'solyx_pin_dm_message','solyx_unpin_dm_message',
+        'solyx_toggle_dm_reaction'
+      )
+      AND (
+        NOT p.prosecdef
+        OR coalesce(array_to_string(p.proconfig, ','), '') NOT LIKE '%search_path=""%'
+        OR NOT has_function_privilege('authenticated', p.oid, 'EXECUTE')
+        OR has_function_privilege('anon', p.oid, 'EXECUTE')
+      )
+  LOOP
+    RAISE EXCEPTION 'RPC security configuration failed: %', f.signature;
+  END LOOP;
+END;
+$test$;
+
+DO $auth_tests$
+BEGIN
+  BEGIN PERFORM public.solyx_start_dm(gen_random_uuid()); RAISE EXCEPTION 'start_dm accepted no-auth'; EXCEPTION WHEN SQLSTATE '42501' OR SQLSTATE '22023' THEN NULL; END;
+  BEGIN PERFORM public.solyx_clan_create('Test Clan','TST',''); RAISE EXCEPTION 'clan_create accepted no-auth'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
+  BEGIN PERFORM public.solyx_clan_leave(gen_random_uuid()); RAISE EXCEPTION 'clan_leave accepted no-auth'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
+  BEGIN PERFORM public.solyx_clan_request_join(gen_random_uuid(),''); RAISE EXCEPTION 'clan_request_join accepted no-auth'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
+  BEGIN PERFORM public.solyx_clan_review_join(gen_random_uuid(),gen_random_uuid(),true); RAISE EXCEPTION 'clan_review_join accepted no-auth'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
+  BEGIN PERFORM public.solyx_clan_set_role(gen_random_uuid(),gen_random_uuid(),'member'); RAISE EXCEPTION 'clan_set_role accepted no-auth'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
+  BEGIN PERFORM public.solyx_clan_transfer_leader(gen_random_uuid(),gen_random_uuid()); RAISE EXCEPTION 'clan_transfer_leader accepted no-auth'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
+  BEGIN PERFORM public.solyx_create_group('Test Group','{}'::uuid[]); RAISE EXCEPTION 'create_group accepted no-auth'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
+  BEGIN PERFORM public.solyx_group_add_members(gen_random_uuid(),'{}'::uuid[]); RAISE EXCEPTION 'group_add_members accepted no-auth'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
+  BEGIN PERFORM public.solyx_group_remove_member(gen_random_uuid(),gen_random_uuid()); RAISE EXCEPTION 'group_remove_member accepted no-auth'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
+  BEGIN PERFORM public.solyx_group_set_avatar(gen_random_uuid(),NULL); RAISE EXCEPTION 'group_set_avatar accepted no-auth'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
+  BEGIN PERFORM public.solyx_group_set_name(gen_random_uuid(),'Test'); RAISE EXCEPTION 'group_set_name accepted no-auth'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
+  BEGIN PERFORM public.solyx_group_transfer_owner(gen_random_uuid(),gen_random_uuid()); RAISE EXCEPTION 'group_transfer_owner accepted no-auth'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
+  BEGIN PERFORM public.solyx_delete_dm_message(gen_random_uuid()); RAISE EXCEPTION 'delete_dm_message accepted no-auth'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
+  BEGIN PERFORM public.solyx_edit_dm_message(gen_random_uuid(),'test'); RAISE EXCEPTION 'edit_dm_message accepted no-auth'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
+  BEGIN PERFORM public.solyx_pin_dm_message(gen_random_uuid()); RAISE EXCEPTION 'pin_dm_message accepted no-auth'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
+  BEGIN PERFORM public.solyx_unpin_dm_message(gen_random_uuid()); RAISE EXCEPTION 'unpin_dm_message accepted no-auth'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
+  BEGIN PERFORM public.solyx_toggle_dm_reaction(gen_random_uuid(),'👍'); RAISE EXCEPTION 'toggle_dm_reaction accepted no-auth'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
+END;
+$auth_tests$;
+
+SELECT 'SOLYX backend security checks passed' AS result;
