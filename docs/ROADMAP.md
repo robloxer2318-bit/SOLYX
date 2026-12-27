@@ -28,8 +28,9 @@ This roadmap separates confirmed backend work from work that remains planned. A 
 
 ## Phase 2 — SOLYX Account
 
-- [ ] Implement registration, sign-in, sign-out, and session refresh in the client.
-- [ ] Implement profile viewing and editing.
+- [x] Implement registration, sign-in, sign-out, and session persistence in the client.
+- [x] Implement profile viewing, editing, and avatar upload.
+- [x] Implement privacy settings, including selected-friend presence allowlists.
 - [ ] Verify authorization boundaries against the deployed Supabase policies.
 - [ ] Test account recovery and error handling.
 
