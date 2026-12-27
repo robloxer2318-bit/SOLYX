@@ -138,6 +138,15 @@ BEGIN
     RAISE EXCEPTION 'friend request trigger must serialize before block/privacy checks';
   END IF;
 
+  IF NOT (SELECT p.prosecdef
+          AND coalesce(array_to_string(p.proconfig, ','), '') LIKE '%search_path=""%'
+          FROM pg_proc p
+          WHERE p.oid = 'public.solyx_enforce_block_on_friend_request()'::regprocedure)
+     OR has_function_privilege('authenticated', 'public.solyx_enforce_block_on_friend_request()'::regprocedure, 'EXECUTE')
+     OR has_function_privilege('anon', 'public.solyx_enforce_block_on_friend_request()'::regprocedure, 'EXECUTE') THEN
+    RAISE EXCEPTION 'friend-request trigger function must remain hardened and trigger-only';
+  END IF;
+
   IF position('solyx-user-pair:' IN pg_get_functiondef('public.solyx_create_group(text,uuid[])'::regprocedure)) = 0
      OR position('solyx-user-pair:' IN pg_get_functiondef('public.solyx_create_group(text,uuid[])'::regprocedure))
         > position('FROM public.friendships' IN pg_get_functiondef('public.solyx_create_group(text,uuid[])'::regprocedure))
