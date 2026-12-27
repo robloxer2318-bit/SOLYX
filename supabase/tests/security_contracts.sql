@@ -142,6 +142,21 @@ BEGIN
     SELECT 1
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname IN ('public', 'account')
+      AND p.prosecdef
+      AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
+      AND (
+        coalesce(array_to_string(p.proconfig, ','), '') NOT LIKE '%search_path=""%'
+        OR has_function_privilege('anon', p.oid, 'EXECUTE')
+      )
+  ) THEN
+    RAISE EXCEPTION 'authenticated-callable public/account SECURITY DEFINER RPCs must use an empty search_path and remain unavailable to anon';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'private'
       AND p.proname IN ('claim_event_pin', 'has_admin_access', 'resolve_solyx_username')
       AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
