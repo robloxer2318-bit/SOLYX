@@ -43,6 +43,12 @@ BEGIN
     RAISE EXCEPTION 'one or more uniqueness indexes are missing';
   END IF;
 
+  IF position('pg_advisory_xact_lock' in pg_get_functiondef('public.solyx_group_add_members(uuid,uuid[])'::regprocedure)) = 0
+     OR position('pg_advisory_xact_lock' in pg_get_functiondef('public.solyx_group_set_avatar(uuid,text)'::regprocedure)) = 0
+     OR position('pg_advisory_xact_lock' in pg_get_functiondef('public.solyx_group_set_name(uuid,text)'::regprocedure)) = 0 THEN
+    RAISE EXCEPTION 'group admin mutations must serialize role checks with ownership changes';
+  END IF;
+
   FOR f IN
     SELECT p.oid::regprocedure AS signature
     FROM pg_proc p
