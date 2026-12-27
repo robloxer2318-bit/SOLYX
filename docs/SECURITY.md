@@ -7,7 +7,7 @@
 - Require RLS for user-scoped database tables.
 - Validate authorization on the server/database for every privileged action.
 - Apply least-privilege grants to tables, views, and RPC functions.
-- Avoid broad SECURITY DEFINER functions. Where required, use a fixed safe search_path and fully qualified object names.
+- Avoid broad SECURITY DEFINER functions. Where required, use a fixed empty search_path, fully qualified object names, explicit identity/role checks, and narrowly scoped grants. Use them for RPCs that must perform protected multi-table writes when direct client DML policies are intentionally absent.
 - Do not log passwords, tokens, signed URLs, or sensitive personal data.
 - Treat user-generated content and external API responses as untrusted input.
 
