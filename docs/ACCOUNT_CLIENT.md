@@ -13,7 +13,6 @@ The repository now includes a first web client for SOLYX Account.
 - Avatar upload to the public `solyx-avatars` bucket, restricted to the signed-in user's storage folder.
 - Privacy settings for presence, friend requests, direct messages, search visibility, and selected-friend presence allowlists.
 - Russian-language responsive interface.
-- Presence visibility controls, including a friend-specific allowlist backed by the authenticated friends RPC.
 
 This is an initial account client, not the complete SOLYX ecosystem or desktop launcher.
 
