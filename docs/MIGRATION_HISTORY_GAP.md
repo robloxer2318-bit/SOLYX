@@ -56,6 +56,10 @@ The SQL source for the earlier **49 migrations** is not available through the co
 - `20261226162818` — `restrict_public_clan_search_to_authenticated_users`
 - `20261226162905` — `require_global_scope_for_admin_access`
 
+## Repository history search
+
+The Git commit history currently available for this repository begins with its initialization commits on 27 December 2026. Reviewing the full available commit list and the separate `ci/verify-latest-account` branch did not reveal the 49 historical migration SQL bodies. The CI branch is older than `main` and contains only an earlier subset of the recent migration files. This confirms that the missing sources are not recoverable from the currently available Git history; it does not prove that no external backup exists.
+
 ## Required recovery work
 
 - Export the original SQL for each historical migration from the authoritative source or an existing deployment backup.
