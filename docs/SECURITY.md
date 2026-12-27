@@ -11,6 +11,7 @@
 - Do not log passwords, tokens, signed URLs, or sensitive personal data.
 - Treat user-generated content and external API responses as untrusted input.
 - The public `solyx-avatars` bucket is intentionally readable; authenticated uploads, reads of object metadata, updates, and deletes must be restricted to the caller's own UUID folder. Keep the 5 MiB limit and PNG/JPEG/WebP MIME allowlist.
+- Global chat reads must apply `solyx_should_hide_global_message(sender_id)` in the SELECT RLS policy, so blocks are enforced by the database rather than only by client-side filtering.
 
 ## Review checklist for database changes
 
