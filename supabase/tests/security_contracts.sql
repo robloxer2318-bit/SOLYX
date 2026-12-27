@@ -49,6 +49,11 @@ BEGIN
     RAISE EXCEPTION 'group admin mutations must serialize role checks with ownership changes';
   END IF;
 
+  IF position('FOR UPDATE' in pg_get_functiondef('public.solyx_clan_set_role(uuid,uuid,text)'::regprocedure)) = 0
+     OR position('FOR UPDATE' in pg_get_functiondef('public.solyx_clan_review_join(uuid,uuid,boolean)'::regprocedure)) = 0 THEN
+    RAISE EXCEPTION 'clan role mutations must serialize permission checks with leadership changes';
+  END IF;
+
   FOR f IN
     SELECT p.oid::regprocedure AS signature
     FROM pg_proc p
