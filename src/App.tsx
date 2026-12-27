@@ -9,12 +9,21 @@ type Profile = {
   avatar_path: string | null;
 };
 
+type PrivacySettings = {
+  presence_visibility: "everyone" | "friends" | "selected" | "nobody";
+  friend_request_visibility: "everyone" | "nobody";
+  dm_visibility: "everyone" | "friends" | "nobody";
+  searchable: boolean;
+  selected_friends: string[];
+};
+
 type Mode = "signin" | "signup" | "forgot" | "recovery";
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [mode, setMode] = useState<Mode>("signin");
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [privacy, setPrivacy] = useState<PrivacySettings | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -96,6 +105,25 @@ export default function App() {
     }
 
     void loadProfile();
+    return () => {
+      alive = false;
+    };
+  }, [session?.user?.id]);
+
+  useEffect(() => {
+    if (!supabase || !session?.user) {
+      setPrivacy(null);
+      return;
+    }
+    let alive = true;
+    supabase.rpc("solyx_get_my_privacy_settings").then(({ data, error: privacyError }) => {
+      if (!alive) return;
+      if (privacyError) {
+        setError("Не удалось загрузить настройки приватности: " + privacyError.message);
+        return;
+      }
+      setPrivacy(data as PrivacySettings);
+    });
     return () => {
       alive = false;
     };
@@ -236,6 +264,27 @@ export default function App() {
     setBusy(false);
   }
 
+  async function savePrivacy() {
+    if (!supabase || !privacy) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    const { data, error: saveError } = await supabase.rpc("solyx_update_my_privacy_settings", {
+      p_presence_visibility: privacy.presence_visibility,
+      p_friend_request_visibility: privacy.friend_request_visibility,
+      p_dm_visibility: privacy.dm_visibility,
+      p_searchable: privacy.searchable,
+      p_selected_friend_ids: null,
+    });
+    if (saveError) {
+      setError("Не удалось сохранить приватность: " + saveError.message);
+    } else {
+      setPrivacy(data as PrivacySettings);
+      setNotice("Настройки приватности сохранены.");
+    }
+    setBusy(false);
+  }
+
   async function updatePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) return;
@@ -319,6 +368,60 @@ export default function App() {
               {busy ? "Загружаю…" : "Загрузить аватар"}
             </button>
           </div>
+          {privacy && (
+            <section className="privacy-panel">
+              <div className="divider" />
+              <p className="eyebrow">НАСТРОЙКИ АККАУНТА</p>
+              <h2>Приватность</h2>
+              <div className="privacy-grid">
+                <label>
+                  Кто может видеть присутствие
+                  <select
+                    value={privacy.presence_visibility}
+                    onChange={(e) => setPrivacy({ ...privacy, presence_visibility: e.target.value as PrivacySettings["presence_visibility"] })}
+                  >
+                    <option value="everyone">Все пользователи</option>
+                    <option value="friends">Только друзья</option>
+                    <option value="selected" disabled>Выбранные друзья (список отдельно)</option>
+                    <option value="nobody">Никто</option>
+                  </select>
+                </label>
+                <label>
+                  Кто может отправлять заявки
+                  <select
+                    value={privacy.friend_request_visibility}
+                    onChange={(e) => setPrivacy({ ...privacy, friend_request_visibility: e.target.value as PrivacySettings["friend_request_visibility"] })}
+                  >
+                    <option value="everyone">Все пользователи</option>
+                    <option value="nobody">Никто</option>
+                  </select>
+                </label>
+                <label>
+                  Кто может писать в личные сообщения
+                  <select
+                    value={privacy.dm_visibility}
+                    onChange={(e) => setPrivacy({ ...privacy, dm_visibility: e.target.value as PrivacySettings["dm_visibility"] })}
+                  >
+                    <option value="everyone">Все пользователи</option>
+                    <option value="friends">Только друзья</option>
+                    <option value="nobody">Никто</option>
+                  </select>
+                </label>
+                <label className="privacy-check">
+                  <input
+                    type="checkbox"
+                    checked={privacy.searchable}
+                    onChange={(e) => setPrivacy({ ...privacy, searchable: e.target.checked })}
+                  />
+                  Показывать мой профиль в поиске
+                </label>
+              </div>
+              <button className="button primary" type="button" onClick={savePrivacy} disabled={busy}>
+                Сохранить приватность
+              </button>
+              <p className="hint">Ограничения проверяются сервером, а не только интерфейсом.</p>
+            </section>
+          )}
           <div className="divider" />
           <div className="feature-row">
             <div><strong>Account</strong><span>Аккаунт и профиль</span></div>
