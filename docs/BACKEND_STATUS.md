@@ -31,5 +31,5 @@ This file records verified backend state; it is not a claim that the client appl
 ## Release readiness
 
 - No published release row or downloadable release artifact is present.
-- No working public client or desktop installer is present in this repository yet.
+- Initial SOLYX Account web client is present; GitHub Actions successfully completed TypeScript typecheck and production build. Live Auth smoke tests and deployment are still outstanding.\n- No desktop launcher installer or release package is present in this repository yet.
 - Do not announce a production-ready release until authentication, authorization, packaging, installation, upgrade, and rollback tests pass.
