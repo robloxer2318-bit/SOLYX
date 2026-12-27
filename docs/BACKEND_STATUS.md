@@ -31,6 +31,9 @@ This file records verified backend state; it is not a claim that the client appl
 - Supabase Auth leaked-password protection is disabled and needs to be enabled in project settings. The current connector does not expose that Auth dashboard setting.
 - Remaining SECURITY DEFINER functions require individual review. The current linter reports authenticated execution warnings for privileged functions; some are intentionally callable and enforce authorization internally, but every entry needs a caller/authorization review.
 - The current performance linter reports no warnings. The security linter currently flags 47 authenticated-callable SECURITY DEFINER functions. Initial screening found identity or role-check references in the reviewed definitions, but this does not replace individual authorization review; keep all 47 warnings open until that review is complete. The earlier multiple-permissive-policy warnings were cleared by later database changes.
+- The SQL security-contract script passed, including anonymous privilege boundaries and unauthenticated mutation-RPC rejection.
+- Additional unauthenticated checks for the friend-list and privacy-settings RPCs passed; no rows were returned and no privacy records were created.
+- The latest advisor run reports zero critical issues and zero performance warnings. Forty-seven authenticated-callable SECURITY DEFINER warnings remain open for individual review.
 - End-to-end tests from real authenticated and anonymous client sessions have not yet been completed.
 
 ## Release readiness
