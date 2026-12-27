@@ -5,8 +5,8 @@ This file records verified backend state; it is not a claim that the client appl
 ## Supabase project
 
 - Project: SOLYX Core.
-- Current database migration history contains 49 entries as of 27 December 2026.
-- The latest recorded migration is `20261227114035_harden_public_definer_search_paths`.
+- Current database migration history contains 58 entries as of 27 December 2026.
+- The latest recorded migration is `20261227115849_disband_empty_group_on_owner_exit`.
 - The repository is being brought into alignment incrementally. Nine recent migrations are mirrored; 49 historical migration SQL sources are not yet recovered. See `docs/MIGRATION_HISTORY_GAP.md`. Do not treat this repository as a complete, reproducible database baseline yet.
 
 ## Verified controls
@@ -25,7 +25,7 @@ This file records verified backend state; it is not a claim that the client appl
 
 - Supabase Auth leaked-password protection is disabled and needs to be enabled in project settings. The current connector does not expose that Auth dashboard setting.
 - Remaining SECURITY DEFINER functions require individual review. The current linter reports authenticated execution warnings for privileged functions; some are intentionally callable and enforce authorization internally, but every entry needs a caller/authorization review.
-- The current performance linter reports no warnings. The security linter currently flags 47 authenticated-callable SECURITY DEFINER functions; each has internal role/ownership checks or is a user-scoped helper, but the warnings remain for review. Four multiple-permissive-policy warnings seen earlier were subsequently cleared by later database changes.
+- The current performance linter reports no warnings. The security linter currently flags 47 authenticated-callable SECURITY DEFINER functions; each has internal role/ownership checks or is a user-scoped helper, but the warnings remain for review. The earlier multiple-permissive-policy warnings were cleared by later database changes.
 - End-to-end tests from real authenticated and anonymous client sessions have not yet been completed.
 
 ## Release readiness
