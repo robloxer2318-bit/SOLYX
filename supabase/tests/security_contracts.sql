@@ -18,6 +18,24 @@ BEGIN
 
   IF NOT EXISTS (
     SELECT 1
+    FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'global_chat_messages'
+      AND policyname = 'global_chat_read_authenticated'
+      AND cmd = 'SELECT'
+      AND roles @> ARRAY['authenticated']::name[]
+      AND coalesce(qual, '') LIKE '%NOT solyx_should_hide_global_message(sender_id)%'
+  ) THEN
+    RAISE EXCEPTION 'global chat RLS must hide messages from users blocked by the current account';
+  END IF;
+
+  IF NOT has_function_privilege('authenticated', 'public.solyx_should_hide_global_message(uuid)'::regprocedure, 'EXECUTE')
+     OR has_function_privilege('anon', 'public.solyx_should_hide_global_message(uuid)'::regprocedure, 'EXECUTE') THEN
+    RAISE EXCEPTION 'global chat block-visibility helper grants are incorrect';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
     FROM storage.buckets b
     WHERE b.id = 'solyx-avatars'
       AND b.public = true
