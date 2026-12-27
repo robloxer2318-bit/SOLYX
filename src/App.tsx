@@ -1,0 +1,308 @@
+import { useEffect, useState, type FormEvent } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { isSupabaseConfigured, supabase } from "./lib/supabase";
+
+type Profile = {
+  user_id: string;
+  display_name: string;
+  avatar_url: string | null;
+};
+
+type Mode = "signin" | "signup" | "forgot" | "recovery";
+
+export default function App() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [mode, setMode] = useState<Mode>("signin");
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!supabase) return;
+    let alive = true;
+
+    supabase.auth.getSession().then(({ data, error: sessionError }) => {
+      if (!alive) return;
+      if (sessionError) setError(sessionError.message);
+      setSession(data.session);
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (!alive) return;
+      setSession(nextSession);
+      if (event === "PASSWORD_RECOVERY") setMode("recovery");
+      if (event === "SIGNED_OUT") setProfile(null);
+    });
+
+    return () => {
+      alive = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!supabase || !session?.user) {
+      setProfile(null);
+      return;
+    }
+
+    let alive = true;
+    const user = session.user;
+
+    async function loadProfile() {
+      const { data, error: readError } = await supabase!
+        .from("solyx_profiles")
+        .select("user_id,display_name,avatar_url")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (!alive) return;
+      if (readError) {
+        setError("Не удалось загрузить профиль: " + readError.message);
+        return;
+      }
+
+      if (data) {
+        setProfile(data as Profile);
+        setDisplayName(data.display_name ?? "");
+        return;
+      }
+
+      const fallbackName =
+        (typeof user.user_metadata?.display_name === "string" && user.user_metadata.display_name) ||
+        user.email?.split("@")[0] ||
+        "SOLYX User";
+
+      const { data: created, error: createError } = await supabase!
+        .from("solyx_profiles")
+        .insert({ user_id: user.id, display_name: fallbackName })
+        .select("user_id,display_name,avatar_url")
+        .single();
+
+      if (!alive) return;
+      if (createError) {
+        setError("Аккаунт создан, но профиль не удалось инициализировать: " + createError.message);
+        return;
+      }
+      setProfile(created as Profile);
+      setDisplayName(fallbackName);
+    }
+
+    void loadProfile();
+    return () => {
+      alive = false;
+    };
+  }, [session?.user?.id]);
+
+  async function submitAuth(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+
+    try {
+      if (mode === "signup") {
+        const { data, error: authError } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: { data: { display_name: displayName.trim() } },
+        });
+        if (authError) throw authError;
+        if (data.session) {
+          setNotice("Аккаунт создан. Добро пожаловать в SOLYX.");
+        } else {
+          setNotice("Письмо для подтверждения отправлено. Подтверди адрес, затем войди.");
+          setMode("signin");
+        }
+      } else if (mode === "forgot") {
+        const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: window.location.origin,
+        });
+        if (resetError) throw resetError;
+        setNotice("Если адрес зарегистрирован, на него придёт письмо для сброса пароля.");
+      } else {
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+        if (signInError) throw signInError;
+        setNotice("Вход выполнен.");
+      }
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Не удалось выполнить запрос.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || !session?.user) return;
+    const cleanName = displayName.trim();
+    if (cleanName.length < 1 || cleanName.length > 48) {
+      setError("Имя должно содержать от 1 до 48 символов.");
+      return;
+    }
+
+    setBusy(true);
+    setError("");
+    setNotice("");
+    const { data, error: saveError } = await supabase
+      .from("solyx_profiles")
+      .upsert(
+        { user_id: session.user.id, display_name: cleanName },
+        { onConflict: "user_id" },
+      )
+      .select("user_id,display_name,avatar_url")
+      .single();
+
+    if (saveError) setError("Не удалось сохранить профиль: " + saveError.message);
+    else {
+      setProfile(data as Profile);
+      setNotice("Изменения профиля сохранены.");
+    }
+    setBusy(false);
+  }
+
+  async function updatePassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) return;
+    if (newPassword.length < 8) {
+      setError("Новый пароль должен содержать минимум 8 символов.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
+    if (updateError) setError(updateError.message);
+    else {
+      setNotice("Пароль обновлён. Теперь можно пользоваться аккаунтом.");
+      setMode("signin");
+      setNewPassword("");
+    }
+    setBusy(false);
+  }
+
+  async function signOut() {
+    if (!supabase) return;
+    setBusy(true);
+    const { error: signOutError } = await supabase.auth.signOut();
+    if (signOutError) setError(signOutError.message);
+    setBusy(false);
+  }
+
+  if (!isSupabaseConfigured || !supabase) {
+    return (
+      <main className="shell">
+        <section className="panel config-panel">
+          <div className="brand-mark">S</div>
+          <p className="eyebrow">SOLYX ECOSYSTEM</p>
+          <h1>Account</h1>
+          <p className="muted">Клиент подготовлен. Для подключения к SOLYX Core добавь параметры Supabase в локальный файл <code>.env</code>.</p>
+          <div className="config-code">VITE_SUPABASE_URL<br />VITE_SUPABASE_ANON_KEY</div>
+          <p className="hint">Используй только публичный ключ Supabase. Service-role key сюда добавлять нельзя.</p>
+        </section>
+      </main>
+    );
+  }
+
+  if (session?.user) {
+    return (
+      <main className="shell">
+        <header className="topbar">
+          <a className="wordmark" href="/"> <span className="brand-mark small">S</span> SOLYX</a>
+          <button className="button quiet" onClick={signOut} disabled={busy}>Выйти</button>
+        </header>
+        <section className="panel account-panel">
+          <p className="eyebrow">ЕДИНЫЙ АККАУНТ</p>
+          <h1>Твой SOLYX</h1>
+          <p className="muted">Сессия активна. Профиль связан с SOLYX Core.</p>
+          <div className="identity">
+            <div className="avatar">{(profile?.display_name || session.user.email || "S").slice(0, 1).toUpperCase()}</div>
+            <div>
+              <strong>{profile?.display_name || "Загрузка профиля…"}</strong>
+              <span>{session.user.email}</span>
+            </div>
+            <span className="status-dot">Активен</span>
+          </div>
+          <form onSubmit={saveProfile} className="form">
+            <label htmlFor="displayName">Отображаемое имя</label>
+            <input id="displayName" value={displayName} onChange={(e) => setDisplayName(e.target.value)} maxLength={48} required />
+            <button className="button primary" disabled={busy}>Сохранить профиль</button>
+          </form>
+          <div className="divider" />
+          <div className="feature-row">
+            <div><strong>Account</strong><span>Аккаунт и профиль</span></div>
+            <span className="tag ready">Подключён</span>
+          </div>
+          <div className="feature-row">
+            <div><strong>Guard</strong><span>Защита аккаунта</span></div>
+            <span className="tag planned">В разработке</span>
+          </div>
+          <div className="feature-row">
+            <div><strong>Workshop</strong><span>Инструменты экосистемы</span></div>
+            <span className="tag planned">Запланирован</span>
+          </div>
+        </section>
+        <Feedback error={error} notice={notice} />
+        <footer>© 2026–2027 SOLYX. Статусы сервисов показывают текущую готовность.</footer>
+      </main>
+    );
+  }
+
+  return (
+    <main className="shell auth-shell">
+      <section className="panel auth-panel">
+        <div className="brand-mark">S</div>
+        <p className="eyebrow">SOLYX ECOSYSTEM</p>
+        <h1>{mode === "signup" ? "Создать аккаунт" : mode === "forgot" ? "Восстановление" : mode === "recovery" ? "Новый пароль" : "С возвращением"}</h1>
+        <p className="muted">Один аккаунт для сервисов SOLYX.</p>
+
+        {mode === "recovery" ? (
+          <form className="form" onSubmit={updatePassword}>
+            <label htmlFor="newPassword">Новый пароль</label>
+            <input id="newPassword" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={8} required />
+            <button className="button primary" disabled={busy}>{busy ? "Сохраняю…" : "Обновить пароль"}</button>
+          </form>
+        ) : (
+          <form className="form" onSubmit={submitAuth}>
+            {mode === "signup" && <>
+              <label htmlFor="displayName">Имя в SOLYX</label>
+              <input id="displayName" value={displayName} onChange={(e) => setDisplayName(e.target.value)} maxLength={48} required />
+            </>}
+            <label htmlFor="email">Электронная почта</label>
+            <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            {mode !== "forgot" && <>
+              <label htmlFor="password">Пароль</label>
+              <input id="password" type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} required />
+            </>}
+            <button className="button primary" disabled={busy}>{busy ? "Подожди…" : mode === "signup" ? "Создать аккаунт" : mode === "forgot" ? "Отправить письмо" : "Войти"}</button>
+          </form>
+        )}
+
+        <Feedback error={error} notice={notice} />
+        <div className="switches">
+          {mode !== "signin" && <button onClick={() => { setMode("signin"); setError(""); setNotice(""); }}>Войти</button>}
+          {mode !== "signup" && mode !== "recovery" && <button onClick={() => { setMode("signup"); setError(""); setNotice(""); }}>Создать аккаунт</button>}
+          {mode === "signin" && <button onClick={() => { setMode("forgot"); setError(""); setNotice(""); }}>Забыли пароль?</button>}
+        </div>
+      </section>
+      <footer>Безопасная авторизация через Supabase Auth.</footer>
+    </main>
+  );
+}
+
+function Feedback({ error, notice }: { error: string; notice: string }) {
+  if (!error && !notice) return null;
+  return (
+    <div className={error ? "feedback error" : "feedback success"} role="status">
+      {error || notice}
+    </div>
+  );
+}
