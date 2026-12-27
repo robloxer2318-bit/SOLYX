@@ -47,6 +47,9 @@ export default function App() {
       if (!alive) return;
       if (sessionError) setError(sessionError.message);
       setSession(data.session);
+    }).catch((caught) => {
+      if (!alive) return;
+      setError(caught instanceof Error ? caught.message : "Не удалось восстановить сеанс из-за ошибки сети.");
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
@@ -114,7 +117,13 @@ export default function App() {
       setDisplayName(fallbackName);
     }
 
-    void loadProfile();
+    void loadProfile().catch((caught) => {
+      if (!alive) return;
+      setError(
+        "Не удалось загрузить профиль: " +
+          (caught instanceof Error ? caught.message : "ошибка сети."),
+      );
+    });
     return () => {
       alive = false;
     };
@@ -141,6 +150,12 @@ export default function App() {
       } else {
         setFriends((friendsResult.data ?? []) as Friend[]);
       }
+    }).catch((caught) => {
+      if (!alive) return;
+      setError(
+        "Не удалось загрузить настройки аккаунта: " +
+          (caught instanceof Error ? caught.message : "ошибка сети."),
+      );
     });
     return () => {
       alive = false;
