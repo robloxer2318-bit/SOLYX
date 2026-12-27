@@ -8,7 +8,7 @@ This roadmap separates confirmed backend work from work that remains planned. A 
 - [x] Supabase project exists and core account-related backend work has begun.
 - [x] Conversation membership RLS correlation fixes deployed.
 - [x] Friend-request participant/update protections deployed.
-- [x] Group ownership and membership mutation operations serialized against concurrent role changes.
+- [x] Group and clan role checks serialized against concurrent ownership or leadership changes.
 - [x] Anonymous execution restricted for user-scoped RPC functions.
 - [x] Telegram publication Edge Function deployed with duplicate protection and explicit stale-reservation recovery.
 - [x] Latest-release metadata Edge Function deployed.
