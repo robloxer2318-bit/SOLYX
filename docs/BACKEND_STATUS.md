@@ -42,7 +42,7 @@ This file records verified backend state; it is not a claim that the client appl
 
 - No published release row or downloadable release artifact is present.
 - Group/clan and DM write RPC definitions have been hardened, but real multi-user end-to-end tests are still required to confirm all flows under authenticated sessions.
-- Initial SOLYX Account web client is present. GitHub Actions run #49 passed typecheck and production build for commit `f82df6c`; later Account and workflow changes have not yet been confirmed by a newer run. The CI workflow now supports manual dispatch and uploads the `dist/` build artifact when it runs.
+- Initial SOLYX Account web client is present. GitHub Actions run #69 passed `npm install`, TypeScript typecheck, production build, and build-artifact upload for PR commit `5c4437a`. The PR was merged. The CI workflow now checks the actual PR commit (rather than forcing checkout of `main`), supports manual dispatch, and uploads the `dist/` build artifact.
 - `package-lock.json` is not yet present; CI currently uses `npm install`, so dependency resolution is not fully lockfile-reproducible.
 - Live Auth smoke tests and deployment are still outstanding.
 - No desktop launcher installer or release package is present in this repository yet.
