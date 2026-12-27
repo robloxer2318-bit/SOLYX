@@ -90,10 +90,11 @@ export default function App() {
         return;
       }
 
-      const fallbackName =
-        (typeof user.user_metadata?.display_name === "string" && user.user_metadata.display_name) ||
+      const fallbackName = (
+        (typeof user.user_metadata?.display_name === "string" && user.user_metadata.display_name.trim()) ||
         user.email?.split("@")[0] ||
-        "SOLYX User";
+        "SOLYX User"
+      ).slice(0, 48);
 
       const { data: created, error: createError } = await supabase!
         .from("solyx_profiles")
@@ -477,7 +478,7 @@ export default function App() {
           </div>
           <div className="feature-row">
             <div><strong>Guard</strong><span>Защита аккаунта</span></div>
-            <span className="tag planned">В разработке</span>
+            <span className="tag planned">Запланирован</span>
           </div>
           <div className="feature-row">
             <div><strong>Workshop</strong><span>Инструменты экосистемы</span></div>
@@ -514,7 +515,7 @@ export default function App() {
             <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             {mode !== "forgot" && <>
               <label htmlFor="password">Пароль</label>
-              <input id="password" type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} required />
+              <input id="password" type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} minLength={mode === "signup" ? 8 : undefined} required />
             </>}
             <button className="button primary" disabled={busy}>{busy ? "Подожди…" : mode === "signup" ? "Создать аккаунт" : mode === "forgot" ? "Отправить письмо" : "Войти"}</button>
           </form>
