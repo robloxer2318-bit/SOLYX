@@ -18,14 +18,14 @@ This file records verified backend state; it is not a claim that the client appl
 - Friend-request UPDATE protection keeps sender/receiver immutable and restricts pending responses to the recipient.
 - Direct execution of trigger-returning functions is restricted.
 - Anonymous execution is restricted for user-scoped RPC functions.
-- Public SECURITY DEFINER functions and trigger functions reviewed in the current pass use an empty search_path with schema-qualified application objects. A database check found zero public SECURITY DEFINER functions still using search_path=public.\n- Trigger-returning functions are not directly executable by authenticated or anonymous API roles.
+- Public SECURITY DEFINER functions and trigger functions reviewed in the current pass use an empty search_path with schema-qualified application objects. A database check found zero public SECURITY DEFINER functions still using search_path=public.\n- Trigger-returning functions are not directly executable by authenticated or anonymous API roles.\n- Anonymous API access to public tables is restricted to SELECT on `app_releases`; anonymous INSERT, UPDATE, DELETE and sequence access were revoked.\n- Anonymous execution of public RPC functions is now zero; implicit `PUBLIC EXECUTE` grants on existing public functions were revoked. Authenticated RPC grants remain in place.
 - The Telegram publication Edge Function and latest-release metadata Edge Function are deployed.
 
 ## Outstanding security work
 
-- Supabase Auth leaked-password protection is disabled and needs to be enabled in project settings.
+- Supabase Auth leaked-password protection is disabled and needs to be enabled in project settings. The current connector does not expose that Auth dashboard setting.
 - Remaining SECURITY DEFINER functions require individual review. The current linter reports authenticated execution warnings for privileged functions; some are intentionally callable and enforce authorization internally, but every entry needs a caller/authorization review.
-- The current performance linter reports no warnings. Four multiple-permissive-policy warnings seen earlier were subsequently cleared by later database changes.
+- The current performance linter reports no warnings. The security linter still flags 30 authenticated-callable SECURITY DEFINER functions; each has internal role/ownership checks or is a user-scoped helper, but the warnings remain for review. Four multiple-permissive-policy warnings seen earlier were subsequently cleared by later database changes.
 - End-to-end tests from real authenticated and anonymous client sessions have not yet been completed.
 
 ## Release readiness
