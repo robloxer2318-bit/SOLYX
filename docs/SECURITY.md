@@ -1,0 +1,34 @@
+# SOLYX security baseline
+
+## Non-negotiable rules
+
+- Never commit secrets, credentials, access tokens, private keys, service-role keys, bot tokens, or production environment files.
+- Never put privileged credentials in client-side code.
+- Require RLS for user-scoped database tables.
+- Validate authorization on the server/database for every privileged action.
+- Apply least-privilege grants to tables, views, and RPC functions.
+- Avoid broad SECURITY DEFINER functions. Where required, use a fixed safe search_path and fully qualified object names.
+- Do not log passwords, tokens, signed URLs, or sensitive personal data.
+- Treat user-generated content and external API responses as untrusted input.
+
+## Review checklist for database changes
+
+- [ ] Is RLS enabled on every user-scoped table?
+- [ ] Do SELECT, INSERT, UPDATE, and DELETE policies enforce the intended ownership and role rules?
+- [ ] Are auth identity references safely evaluated and correctly correlated to the target row?
+- [ ] Are sender/owner/role fields immutable where required?
+- [ ] Are SECURITY DEFINER functions necessary, narrowly scoped, and safe against search_path manipulation?
+- [ ] Are EXECUTE grants restricted to intended roles?
+- [ ] Are anonymous/public access paths intentional and limited to public data?
+- [ ] Have positive and negative authorization cases been tested?
+
+## Current known follow-ups
+
+- Review remaining SECURITY DEFINER functions individually; do not blanket-revoke them without understanding callers.
+- Review remaining multiple-permissive-policy linter warnings and confirm whether overlapping policies are intentional.
+- Enable and verify leaked-password protection in Supabase Auth settings.
+- Perform end-to-end authorization tests from an untrusted client before release.
+
+## Incident response
+
+If a secret is committed or exposed, revoke/rotate it at its provider immediately. Removing it from the latest commit is not sufficient because Git history may retain it. Review logs and affected resources for unauthorized use.
