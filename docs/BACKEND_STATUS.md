@@ -1,0 +1,35 @@
+# Backend status
+
+This file records verified backend state; it is not a claim that the client application is complete.
+
+## Supabase project
+
+- Project: SOLYX Core.
+- Current database migration history contains 49 entries as of 27 December 2026.
+- The latest recorded migration is `20261227114035_harden_public_definer_search_paths`.
+- The repository is being brought into alignment incrementally. Earlier database migrations are not yet mirrored here, so do not treat this repository as a complete, reproducible database baseline yet.
+
+## Verified controls
+
+- RLS is enabled on the public application tables reviewed in the current security pass.
+- Conversation-membership RLS policies were corrected to correlate membership against the requested conversation.
+- A dedicated membership helper is used by the relevant policies.
+- Friend-request INSERT policy requires the authenticated sender to match `auth.uid()`, a different receiver, and initial status `pending`.
+- Friend-request UPDATE protection keeps sender/receiver immutable and restricts pending responses to the recipient.
+- Direct execution of trigger-returning functions is restricted.
+- Anonymous execution is restricted for user-scoped RPC functions.
+- A subset of public SECURITY DEFINER functions now uses an empty search_path with schema-qualified application objects.
+- The Telegram publication Edge Function and latest-release metadata Edge Function are deployed.
+
+## Outstanding security work
+
+- Supabase Auth leaked-password protection is disabled and needs to be enabled in project settings.
+- Remaining SECURITY DEFINER functions require individual review. The current linter reports authenticated execution warnings for privileged functions; some are intentionally callable and enforce authorization internally, but every entry needs a caller/authorization review.
+- Four performance warnings for multiple permissive policies were previously observed and need policy-by-policy semantic review.
+- End-to-end tests from real authenticated and anonymous client sessions have not yet been completed.
+
+## Release readiness
+
+- No published release row or downloadable release artifact is present.
+- No working public client or desktop installer is present in this repository yet.
+- Do not announce a production-ready release until authentication, authorization, packaging, installation, upgrade, and rollback tests pass.
