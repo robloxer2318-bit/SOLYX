@@ -325,11 +325,15 @@ export default function App() {
       let message =
         caught instanceof Error ? caught.message : "Не удалось загрузить аватар из-за ошибки сети.";
       if (uploadedPath) {
-        const { error: cleanupError } = await supabase.storage
-          .from("solyx-avatars")
-          .remove([uploadedPath]);
-        if (cleanupError) {
-          message += " Временный файл не удалось автоматически удалить.";
+        try {
+          const { error: cleanupError } = await supabase.storage
+            .from("solyx-avatars")
+            .remove([uploadedPath]);
+          if (cleanupError) {
+            message += " Временный файл не удалось автоматически удалить.";
+          }
+        } catch {
+          message += " Временный файл не удалось автоматически удалить из-за ошибки сети.";
         }
       }
       setError(message);
