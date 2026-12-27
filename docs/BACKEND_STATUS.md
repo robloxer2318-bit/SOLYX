@@ -26,6 +26,8 @@ This file records verified backend state; it is not a claim that the client appl
 - Unique indexes enforce one clan per user, one leader per clan, and one owner per group. DM creation is serialized per canonical user pair; group-member additions and removals are serialized per conversation. When the final group owner leaves an empty group, the group is now disbanded and dependent rows are cascade-deleted.
 - Anonymous API access to public tables is restricted to SELECT on `app_releases`; anonymous INSERT, UPDATE, DELETE and sequence access were revoked.
 - Anonymous execution of public RPC functions is now zero; implicit `PUBLIC EXECUTE` grants on existing public functions were revoked. Authenticated RPC grants remain in place.
+- The internal tables `service_events`, `services`, and `telegram_release_publications` have RLS enabled, no policies, and ACLs limited to `postgres` and `service_role`. The current advisor's three `rls_enabled_no_policy` findings are INFO-level notices for these intentionally non-client tables, not evidence of public API access.
+- Source review of 14 privileged account/admin/KeyGuard functions confirmed explicit Founder or SOLYX-admin authorization checks, or an admin-only result filter, in the reviewed definitions. This is a scoped review, not a complete review of all privileged functions.
 - The Telegram publication Edge Function and latest-release metadata Edge Function are deployed.
 
 ## Outstanding security work
@@ -35,7 +37,7 @@ This file records verified backend state; it is not a claim that the client appl
 - The current performance linter reports no warnings. The security linter currently flags 47 authenticated-callable SECURITY DEFINER functions. Initial screening found identity or role-check references in the reviewed definitions, but this does not replace individual authorization review; keep all 47 warnings open until that review is complete. The earlier multiple-permissive-policy warnings were cleared by later database changes.
 - The SQL security-contract script passed, including anonymous privilege boundaries and unauthenticated mutation-RPC rejection.
 - Additional unauthenticated checks for the friend-list and privacy-settings RPCs passed; no rows were returned and no privacy records were created.
-- The latest advisor run reports zero critical issues and zero performance warnings. Forty-seven authenticated-callable SECURITY DEFINER warnings remain open for individual review.
+- The latest advisor run reports zero critical issues and zero performance warnings. Forty-seven authenticated-callable SECURITY DEFINER warnings remain open for individual review. Three additional INFO-level `rls_enabled_no_policy` notices correspond to the internal tables documented above.
 - End-to-end tests from real authenticated and anonymous client sessions have not yet been completed.
 
 ## Release readiness
