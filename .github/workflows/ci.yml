@@ -4,7 +4,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: solyx-ci-${{ github.ref }}
+  group: solyx-ci-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 on:
@@ -17,6 +17,7 @@ on:
 jobs:
   web:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Configure Git SHA-256 object format
         run: git config --global init.defaultObjectFormat sha256
