@@ -29,7 +29,7 @@ The current target date is **7 January 2027**. This is a target, not a guarantee
 │   ├── ARCHITECTURE.md
 │   ├── ROADMAP.md
 │   └── SECURITY.md
-└── .gitignore
+├── supabase/\n│   └── migrations/\n└── .gitignore
 ```
 
 ## Development principles
