@@ -10,6 +10,7 @@
 - Avoid broad SECURITY DEFINER functions. Where required, use a fixed empty search_path, fully qualified object names, explicit identity/role checks, and narrowly scoped grants. Use them for RPCs that must perform protected multi-table writes when direct client DML policies are intentionally absent.
 - Do not log passwords, tokens, signed URLs, or sensitive personal data.
 - Treat user-generated content and external API responses as untrusted input.
+- The public `solyx-avatars` bucket is intentionally readable; authenticated uploads, reads of object metadata, updates, and deletes must be restricted to the caller's own UUID folder. Keep the 5 MiB limit and PNG/JPEG/WebP MIME allowlist.
 
 ## Review checklist for database changes
 
