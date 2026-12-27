@@ -20,13 +20,13 @@ The Minecraft launcher functionality is out of scope.
 
 The current target date is **7 January 2027**. This is a target, not a guarantee. Features will be marked as released only after they are implemented and verified.
 
-## Repository layout
+## Current implementation\n\n- SOLYX Account: initial browser client with email registration, sign-in, password recovery, and profile editing.\n- Supabase Edge Function sources are tracked under `supabase/functions/`.\n- Database hardening migrations from the current work are tracked under `supabase/migrations/`.\n- CI checks TypeScript and creates a production web build.\n\nThe account client still needs project environment configuration and live end-to-end testing. It is not yet a production release.\n\n## Repository layout
 
 ```text
 .
 ├── README.md
 ├── docs/
-│   ├── ARCHITECTURE.md
+│   ├── ACCOUNT_CLIENT.md\n│   ├── ARCHITECTURE.md
 │   ├── ROADMAP.md
 │   └── SECURITY.md
 ├── supabase/\n│   └── migrations/\n└── .gitignore
