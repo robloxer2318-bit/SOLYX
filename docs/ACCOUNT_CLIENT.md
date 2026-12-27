@@ -11,6 +11,7 @@ The repository now includes a first web client for SOLYX Account.
 - Session persistence and sign-out.
 - Initial profile creation and display-name editing through `public.solyx_profiles`.
 - Russian-language responsive interface.
+- Presence visibility controls, including a friend-specific allowlist backed by the authenticated friends RPC.
 
 This is an initial account client, not the complete SOLYX ecosystem or desktop launcher.
 
