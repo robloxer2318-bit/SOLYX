@@ -212,7 +212,7 @@ export default function App() {
     );
   }
 
-  if (session?.user) {
+  if (session?.user && mode !== "recovery") {
     return (
       <main className="shell">
         <header className="topbar">
