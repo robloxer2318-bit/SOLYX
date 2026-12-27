@@ -57,6 +57,11 @@ BEGIN
     RAISE EXCEPTION 'clan role mutations and member departures must serialize permission checks with leadership changes';
   END IF;
 
+  IF position('c.deleted_at IS NULL' in pg_get_functiondef('public.solyx_pin_dm_message(uuid)'::regprocedure)) = 0
+     OR position('FOR UPDATE OF c' in pg_get_functiondef('public.solyx_pin_dm_message(uuid)'::regprocedure)) = 0 THEN
+    RAISE EXCEPTION 'pinning must reject deleted messages and lock the message row';
+  END IF;
+
   FOR f IN
     SELECT p.oid::regprocedure AS signature
     FROM pg_proc p
