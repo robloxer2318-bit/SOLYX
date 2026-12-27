@@ -4,7 +4,31 @@
 
 ## Перед началом
 
-- [ ] Открыть проверочную сборку с корректно заданными `VITE_SUPABASE_URL` и публичным `VITE_SUPABASE_ANON_KEY`. Не использовать service-role key во фронтенде.
+CI ZIP не подключён к Supabase: GitHub Actions собирает клиент без проектных переменных окружения. Для реального теста нужен локальный запуск исходников:
+
+```bash
+git clone https://github.com/robloxer2318-bit/SOLYX.git
+cd SOLYX
+cp .env.example .env.local
+```
+
+Открой `.env.local` в текстовом редакторе и укажи URL проекта SOLYX Core и **публичный** Supabase anon/publishable key:
+
+```dotenv
+VITE_SUPABASE_URL=https://YOUR_PROJECT_ID.supabase.co
+VITE_SUPABASE_ANON_KEY=YOUR_PUBLIC_ANON_OR_PUBLISHABLE_KEY
+```
+
+Затем выполни:
+
+```bash
+npm ci
+npm run typecheck
+npm run dev
+```
+
+Открой адрес, который покажет Vite (обычно `http://localhost:5173`). Для остановки сервера нажми `Ctrl+C` в терминале. Файл `.env.local` уже исключён из Git; не отправляй его никому и никогда не помещай туда service-role key. Значения переменных не нужно присылать в чат.
+
 - [ ] Для проверки регистрации и восстановления по возможности использовать тестовый аккаунт и доступный почтовый ящик.
 - [ ] Не отправлять пароль, токены, содержимое писем восстановления или личные данные в отчётах об ошибках.
 
