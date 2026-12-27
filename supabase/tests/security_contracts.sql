@@ -16,6 +16,48 @@ BEGIN
     RAISE EXCEPTION 'anon release metadata read privilege is missing';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1
+    FROM storage.buckets b
+    WHERE b.id = 'solyx-avatars'
+      AND b.public = true
+      AND b.file_size_limit = 5242880
+      AND cardinality(b.allowed_mime_types) = 3
+      AND b.allowed_mime_types @> ARRAY['image/png', 'image/jpeg', 'image/webp']::text[]
+  ) THEN
+    RAISE EXCEPTION 'avatar bucket must remain public, limited to 5 MiB, and restricted to PNG/JPEG/WebP';
+  END IF;
+
+  IF NOT has_table_privilege('authenticated', 'storage.objects', 'INSERT')
+     OR NOT has_table_privilege('authenticated', 'storage.objects', 'SELECT')
+     OR NOT has_table_privilege('authenticated', 'storage.objects', 'UPDATE')
+     OR NOT has_table_privilege('authenticated', 'storage.objects', 'DELETE') THEN
+    RAISE EXCEPTION 'authenticated role is missing required avatar object privileges';
+  END IF;
+
+  IF EXISTS (
+    SELECT required.command
+    FROM (VALUES
+      ('INSERT', 'solyx_avatars_user_insert'),
+      ('SELECT', 'solyx_avatars_user_select'),
+      ('UPDATE', 'solyx_avatars_user_update'),
+      ('DELETE', 'solyx_avatars_user_delete')
+    ) AS required(command, policy_name)
+    WHERE NOT EXISTS (
+      SELECT 1
+      FROM pg_policies p
+      WHERE p.schemaname = 'storage'
+        AND p.tablename = 'objects'
+        AND p.policyname = required.policy_name
+        AND p.cmd = required.command
+        AND (coalesce(p.qual, '') || ' ' || coalesce(p.with_check, '')) LIKE '%solyx-avatars%'
+        AND (coalesce(p.qual, '') || ' ' || coalesce(p.with_check, '')) LIKE '%storage.foldername(name)%'
+        AND (coalesce(p.qual, '') || ' ' || coalesce(p.with_check, '')) LIKE '%auth.uid()%'
+    )
+  ) THEN
+    RAISE EXCEPTION 'avatar Storage policies must restrict each operation to the authenticated user folder';
+  END IF;
+
   IF EXISTS (
     SELECT 1
     FROM pg_proc p
