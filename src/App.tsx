@@ -198,6 +198,7 @@ export default function App() {
     }
   }
 
+
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase || !session?.user) return;
@@ -210,22 +211,32 @@ export default function App() {
     setBusy(true);
     setError("");
     setNotice("");
-    const { data, error: saveError } = await supabase
-      .from("solyx_profiles")
-      .upsert(
-        { user_id: session.user.id, display_name: cleanName },
-        { onConflict: "user_id" },
-      )
-      .select("user_id,display_name,avatar_url,avatar_path")
-      .single();
+    try {
+      const { data, error: saveError } = await supabase
+        .from("solyx_profiles")
+        .upsert(
+          { user_id: session.user.id, display_name: cleanName },
+          { onConflict: "user_id" },
+        )
+        .select("user_id,display_name,avatar_url,avatar_path")
+        .single();
 
-    if (saveError) setError("Не удалось сохранить профиль: " + saveError.message);
-    else {
-      setProfile(data as Profile);
-      setNotice("Изменения профиля сохранены.");
+      if (saveError) {
+        setError("Не удалось сохранить профиль: " + saveError.message);
+      } else {
+        setProfile(data as Profile);
+        setNotice("Изменения профиля сохранены.");
+      }
+    } catch (caught) {
+      setError(
+        "Не удалось сохранить профиль: " +
+          (caught instanceof Error ? caught.message : "ошибка сети."),
+      );
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }
+
 
   async function uploadAvatar() {
     if (!supabase || !session?.user || !avatarFile) return;
@@ -239,78 +250,109 @@ export default function App() {
       return;
     }
 
-    const extension = avatarFile.type === "image/jpeg" ? "jpg" : avatarFile.type.split("/")[1];
-    const path = `${session.user.id}/${crypto.randomUUID()}.${extension}`;
     setBusy(true);
     setError("");
     setNotice("");
+    let uploadedPath: string | null = null;
 
-    const { error: uploadError } = await supabase.storage
-      .from("solyx-avatars")
-      .upload(path, avatarFile, {
-        cacheControl: "3600",
-        contentType: avatarFile.type,
-        upsert: false,
-      });
+    try {
+      const extension = avatarFile.type === "image/jpeg" ? "jpg" : avatarFile.type.split("/")[1];
+      const path = `${session.user.id}/${crypto.randomUUID()}.${extension}`;
+      const { error: uploadError } = await supabase.storage
+        .from("solyx-avatars")
+        .upload(path, avatarFile, {
+          cacheControl: "3600",
+          contentType: avatarFile.type,
+          upsert: false,
+        });
 
-    if (uploadError) {
-      setError("Не удалось загрузить аватар: " + uploadError.message);
-      setBusy(false);
-      return;
-    }
+      if (uploadError) {
+        throw new Error("Не удалось загрузить аватар: " + uploadError.message);
+      }
+      uploadedPath = path;
 
-    const { data: publicData } = supabase.storage.from("solyx-avatars").getPublicUrl(path);
-    const cleanName = (displayName.trim() || profile?.display_name || "SOLYX User").slice(0, 48);
-    const { data, error: saveError } = await supabase
-      .from("solyx_profiles")
-      .upsert(
-        {
-          user_id: session.user.id,
-          display_name: cleanName,
-          avatar_url: publicData.publicUrl,
-          avatar_path: path,
-        },
-        { onConflict: "user_id" },
-      )
-      .select("user_id,display_name,avatar_url,avatar_path")
-      .single();
+      const { data: publicData } = supabase.storage.from("solyx-avatars").getPublicUrl(path);
+      const cleanName = (displayName.trim() || profile?.display_name || "SOLYX User").slice(0, 48);
+      const { data, error: saveError } = await supabase
+        .from("solyx_profiles")
+        .upsert(
+          {
+            user_id: session.user.id,
+            display_name: cleanName,
+            avatar_url: publicData.publicUrl,
+            avatar_path: path,
+          },
+          { onConflict: "user_id" },
+        )
+        .select("user_id,display_name,avatar_url,avatar_path")
+        .single();
 
-    if (saveError) {
-      await supabase.storage.from("solyx-avatars").remove([path]);
-      setError("Файл загружен, но профиль не обновлён: " + saveError.message);
-    } else {
+      if (saveError) {
+        throw new Error("Файл загружен, но профиль не обновлён: " + saveError.message);
+      }
+
       const previousPath = profile?.avatar_path;
       setProfile(data as Profile);
       setDisplayName(cleanName);
       setAvatarFile(null);
       setNotice("Аватар обновлён.");
+      uploadedPath = null;
+
       if (previousPath && previousPath !== path) {
-        await supabase.storage.from("solyx-avatars").remove([previousPath]);
+        const { error: removeError } = await supabase.storage
+          .from("solyx-avatars")
+          .remove([previousPath]);
+        if (removeError) {
+          setNotice("Аватар обновлён, но предыдущий файл не удалось удалить: " + removeError.message);
+        }
       }
+    } catch (caught) {
+      let message =
+        caught instanceof Error ? caught.message : "Не удалось загрузить аватар из-за ошибки сети.";
+      if (uploadedPath) {
+        const { error: cleanupError } = await supabase.storage
+          .from("solyx-avatars")
+          .remove([uploadedPath]);
+        if (cleanupError) {
+          message += " Временный файл не удалось автоматически удалить.";
+        }
+      }
+      setError(message);
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }
+
 
   async function savePrivacy() {
     if (!supabase || !privacy) return;
     setBusy(true);
     setError("");
     setNotice("");
-    const { data, error: saveError } = await supabase.rpc("solyx_update_my_privacy_settings", {
-      p_presence_visibility: privacy.presence_visibility,
-      p_friend_request_visibility: privacy.friend_request_visibility,
-      p_dm_visibility: privacy.dm_visibility,
-      p_searchable: privacy.searchable,
-      p_selected_friend_ids: privacy.presence_visibility === "selected" ? privacy.selected_friends : null,
-    });
-    if (saveError) {
-      setError("Не удалось сохранить приватность: " + saveError.message);
-    } else {
-      setPrivacy(data as PrivacySettings);
-      setNotice("Настройки приватности сохранены.");
+    try {
+      const { data, error: saveError } = await supabase.rpc("solyx_update_my_privacy_settings", {
+        p_presence_visibility: privacy.presence_visibility,
+        p_friend_request_visibility: privacy.friend_request_visibility,
+        p_dm_visibility: privacy.dm_visibility,
+        p_searchable: privacy.searchable,
+        p_selected_friend_ids: privacy.presence_visibility === "selected" ? privacy.selected_friends : null,
+      });
+      if (saveError) {
+        setError("Не удалось сохранить приватность: " + saveError.message);
+      } else {
+        setPrivacy(data as PrivacySettings);
+        setNotice("Настройки приватности сохранены.");
+      }
+    } catch (caught) {
+      setError(
+        "Не удалось сохранить приватность: " +
+          (caught instanceof Error ? caught.message : "ошибка сети."),
+      );
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }
+
 
   async function updatePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -321,22 +363,37 @@ export default function App() {
     }
     setBusy(true);
     setError("");
-    const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
-    if (updateError) setError(updateError.message);
-    else {
-      setNotice("Пароль обновлён. Теперь можно пользоваться аккаунтом.");
-      setMode("signin");
-      setNewPassword("");
+    setNotice("");
+    try {
+      const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
+      if (updateError) {
+        setError(updateError.message);
+      } else {
+        setNotice("Пароль обновлён. Теперь можно пользоваться аккаунтом.");
+        setMode("signin");
+        setNewPassword("");
+      }
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Не удалось обновить пароль из-за ошибки сети.");
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }
+
 
   async function signOut() {
     if (!supabase) return;
     setBusy(true);
-    const { error: signOutError } = await supabase.auth.signOut();
-    if (signOutError) setError(signOutError.message);
-    setBusy(false);
+    setError("");
+    setNotice("");
+    try {
+      const { error: signOutError } = await supabase.auth.signOut();
+      if (signOutError) setError(signOutError.message);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Не удалось завершить сеанс из-за ошибки сети.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   if (!isSupabaseConfigured || !supabase) {
