@@ -62,6 +62,11 @@ BEGIN
     RAISE EXCEPTION 'pinning must reject deleted messages and lock the message row';
   END IF;
 
+  IF coalesce(array_to_string((SELECT p.proconfig FROM pg_proc p WHERE p.oid = 'public.solyx_get_my_privacy_settings()'::regprocedure), ','), '') NOT LIKE '%search_path=""%'
+     OR coalesce(array_to_string((SELECT p.proconfig FROM pg_proc p WHERE p.oid = 'public.solyx_update_my_privacy_settings(text,text,text,boolean,uuid[])'::regprocedure), ','), '') NOT LIKE '%search_path=""%' THEN
+    RAISE EXCEPTION 'privacy RPCs must use an empty search_path';
+  END IF;
+
   FOR f IN
     SELECT p.oid::regprocedure AS signature
     FROM pg_proc p
