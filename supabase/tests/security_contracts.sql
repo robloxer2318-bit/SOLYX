@@ -50,8 +50,11 @@ BEGIN
   END IF;
 
   IF position('FOR UPDATE' in pg_get_functiondef('public.solyx_clan_set_role(uuid,uuid,text)'::regprocedure)) = 0
-     OR position('FOR UPDATE' in pg_get_functiondef('public.solyx_clan_review_join(uuid,uuid,boolean)'::regprocedure)) = 0 THEN
-    RAISE EXCEPTION 'clan role mutations must serialize permission checks with leadership changes';
+     OR position('FOR UPDATE' in pg_get_functiondef('public.solyx_clan_review_join(uuid,uuid,boolean)'::regprocedure)) = 0
+     OR position('FROM public.solyx_clans WHERE id = p_clan FOR UPDATE' in pg_get_functiondef('public.solyx_clan_leave(uuid)'::regprocedure)) = 0
+     OR position('FROM public.solyx_clans WHERE id = p_clan FOR UPDATE' in pg_get_functiondef('public.solyx_clan_leave(uuid)'::regprocedure))
+        > position('SELECT role INTO member_role' in pg_get_functiondef('public.solyx_clan_leave(uuid)'::regprocedure)) THEN
+    RAISE EXCEPTION 'clan role mutations and member departures must serialize permission checks with leadership changes';
   END IF;
 
   FOR f IN
