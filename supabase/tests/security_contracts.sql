@@ -16,6 +16,37 @@ BEGIN
     RAISE EXCEPTION 'anon release metadata read privilege is missing';
   END IF;
 
+  -- Internal service tables are intentionally inaccessible to browser roles.
+  IF EXISTS (
+    SELECT 1
+    FROM (VALUES
+      ('public.service_events'),
+      ('public.services'),
+      ('public.telegram_release_publications')
+    ) AS internal_tables(relation_name)
+    WHERE to_regclass(relation_name) IS NULL
+       OR NOT (
+         SELECT c.relrowsecurity
+         FROM pg_class c
+         WHERE c.oid = to_regclass(relation_name)
+       )
+       OR EXISTS (
+         SELECT 1
+         FROM pg_policies p
+         WHERE (p.schemaname || '.' || p.tablename) = relation_name
+       )
+       OR has_table_privilege('anon', relation_name, 'SELECT')
+       OR has_table_privilege('anon', relation_name, 'INSERT')
+       OR has_table_privilege('anon', relation_name, 'UPDATE')
+       OR has_table_privilege('anon', relation_name, 'DELETE')
+       OR has_table_privilege('authenticated', relation_name, 'SELECT')
+       OR has_table_privilege('authenticated', relation_name, 'INSERT')
+       OR has_table_privilege('authenticated', relation_name, 'UPDATE')
+       OR has_table_privilege('authenticated', relation_name, 'DELETE')
+  ) THEN
+    RAISE EXCEPTION 'internal service tables must keep RLS enabled, no client policies, and no browser-role table privileges';
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1
     FROM pg_policies
