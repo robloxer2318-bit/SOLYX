@@ -45,7 +45,7 @@ This file records verified backend state; it is not a claim that the client appl
 
 - No published release row or downloadable release artifact is present.
 - Group/clan and DM write RPC definitions have been hardened, but real multi-user end-to-end tests are still required to confirm all flows under authenticated sessions.
-- Initial SOLYX Account web client is present. GitHub Actions run #87 passed `npm install`, TypeScript typecheck, production build, and build-artifact upload for main commit `2376359` (clan-leave security-contract update). Earlier run #69 also passed for the merged PR. The CI workflow checks the actual commit, supports manual dispatch, and uploads the `dist/` build artifact.
+- Initial SOLYX Account web client is present. GitHub Actions run #96 passed `npm install`, TypeScript typecheck, production build, and build-artifact upload for main commit `847d40c` (privacy RPC search-path hardening and the latest security-contract updates). Earlier run #87 also passed for the clan-leave security-contract update, and run #69 passed for the merged PR. The CI workflow checks the actual commit, supports manual dispatch, and uploads the `dist/` build artifact.
 - `package-lock.json` is not yet present; CI currently uses `npm install`, so dependency resolution is not fully lockfile-reproducible.
 - Live Auth smoke tests and deployment are still outstanding.
 - No desktop launcher installer or release package is present in this repository yet.
