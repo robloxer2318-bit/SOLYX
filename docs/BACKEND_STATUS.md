@@ -5,9 +5,9 @@ This file records verified backend state; it is not a claim that the client appl
 ## Supabase project
 
 - Project: SOLYX Core.
-- Current database migration history contains 58 entries as of 27 December 2026.
-- The latest recorded migration is `20261227115849_disband_empty_group_on_owner_exit`.
-- The repository is being brought into alignment incrementally. Nine recent migrations are mirrored; 49 historical migration SQL sources are not yet recovered. See `docs/MIGRATION_HISTORY_GAP.md`. Do not treat this repository as a complete, reproducible database baseline yet.
+- Current database migration history contains 59 entries as of 27 December 2026.
+- The latest recorded migration is `20261227142949_serialize_group_admin_mutations`.
+- The repository is being brought into alignment incrementally. Ten recent migrations are mirrored; 49 historical migration SQL sources are not yet recovered. See `docs/MIGRATION_HISTORY_GAP.md`. Do not treat this repository as a complete, reproducible database baseline yet.
 
 ## Verified controls
 
@@ -20,7 +20,8 @@ This file records verified backend state; it is not a claim that the client appl
 - Anonymous execution is restricted for user-scoped RPC functions.
 - Public SECURITY DEFINER functions and trigger functions reviewed in the current pass use an empty search_path with schema-qualified application objects. A database check found zero public SECURITY DEFINER functions still using search_path=public.
 - Trigger-returning functions are not directly executable by authenticated or anonymous API roles.
-- Group, clan, DM edit/delete, pin, and reaction write RPCs now use SECURITY DEFINER with an empty search_path and explicit caller/member/role checks because their underlying tables intentionally have no direct client write policies.
+- Group, clan, DM edit/delete, pin, and reaction write RPCs use SECURITY DEFINER with an empty search_path and explicit caller/member/role checks because their underlying tables intentionally have no direct client write policies.
+- Group member addition, name changes, and avatar changes now share the same transaction advisory lock as owner transfer/removal, so the role check occurs after concurrent ownership changes are serialized.
 - Unique indexes enforce one clan per user, one leader per clan, and one owner per group. DM creation is serialized per canonical user pair; group-member additions and removals are serialized per conversation. When the final group owner leaves an empty group, the group is now disbanded and dependent rows are cascade-deleted.
 - Anonymous API access to public tables is restricted to SELECT on `app_releases`; anonymous INSERT, UPDATE, DELETE and sequence access were revoked.
 - Anonymous execution of public RPC functions is now zero; implicit `PUBLIC EXECUTE` grants on existing public functions were revoked. Authenticated RPC grants remain in place.
