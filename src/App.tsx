@@ -314,11 +314,15 @@ export default function App() {
       uploadedPath = null;
 
       if (previousPath && previousPath !== path) {
-        const { error: removeError } = await supabase.storage
-          .from("solyx-avatars")
-          .remove([previousPath]);
-        if (removeError) {
-          setNotice("Аватар обновлён, но предыдущий файл не удалось удалить: " + removeError.message);
+        try {
+          const { error: removeError } = await supabase.storage
+            .from("solyx-avatars")
+            .remove([previousPath]);
+          if (removeError) {
+            setNotice("Аватар обновлён, но предыдущий файл не удалось удалить: " + removeError.message);
+          }
+        } catch {
+          setNotice("Аватар обновлён, но предыдущий файл не удалось удалить из-за ошибки сети.");
         }
       }
     } catch (caught) {
