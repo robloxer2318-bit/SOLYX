@@ -5,9 +5,9 @@ This file records verified backend state; it is not a claim that the client appl
 ## Supabase project
 
 - Project: SOLYX Core.
-- Current database migration history contains 61 entries as of 27 December 2026.
-- The latest recorded migration is `20261227152217_serialize_clan_member_leave`.
-- The repository is being brought into alignment incrementally. Twelve recent migrations are mirrored; 49 historical migration SQL sources are not yet recovered. See `docs/MIGRATION_HISTORY_GAP.md`. Do not treat this repository as a complete, reproducible database baseline yet.
+- Current database migration history contains 62 entries as of 27 December 2026.
+- The latest recorded migration is `20261227152507_reject_pinning_deleted_messages`.
+- The repository is being brought into alignment incrementally. Thirteen recent migrations are mirrored; 49 historical migration SQL sources are not yet recovered. See `docs/MIGRATION_HISTORY_GAP.md`. Do not treat this repository as a complete, reproducible database baseline yet.
 
 ## Verified controls
 
@@ -22,7 +22,7 @@ This file records verified backend state; it is not a claim that the client appl
 - Trigger-returning functions are not directly executable by authenticated or anonymous API roles.
 - Group, clan, DM edit/delete, pin, and reaction write RPCs use SECURITY DEFINER with an empty search_path and explicit caller/member/role checks because their underlying tables intentionally have no direct client write policies.
 - Group member addition, name changes, and avatar changes share the same transaction advisory lock as owner transfer/removal, so role checks occur after concurrent ownership changes are serialized.
-- Clan role changes, join-request reviews, and member departures lock the clan row before checking member/leader permissions, serializing those checks with leadership transfers and role changes. A focused review found that `solyx_clan_leave` was the exception; migration `20261227152217_serialize_clan_member_leave` now applies the same clan-row lock before reading the member role.
+- Clan role changes, join-request reviews, and member departures lock the clan row before checking member/leader permissions, serializing those checks with leadership transfers and role changes. A focused review found that `solyx_clan_leave` was the exception; migration `20261227152217_serialize_clan_member_leave` now applies the same clan-row lock before reading the member role. A review of message pins found that `solyx_pin_dm_message` accepted soft-deleted messages; migration `20261227152507_reject_pinning_deleted_messages` now rejects them and locks the message row before inserting a pin.
 - Unique indexes enforce one clan per user, one leader per clan, and one owner per group. DM creation is serialized per canonical user pair; group-member additions and removals are serialized per conversation. When the final group owner leaves an empty group, the group is now disbanded and dependent rows are cascade-deleted.
 - Anonymous API access to public tables is restricted to SELECT on `app_releases`; anonymous INSERT, UPDATE, DELETE and sequence access were revoked.
 - Anonymous execution of public RPC functions is now zero; implicit `PUBLIC EXECUTE` grants on existing public functions were revoked. Authenticated RPC grants remain in place.
@@ -36,7 +36,7 @@ This file records verified backend state; it is not a claim that the client appl
 - Remaining SECURITY DEFINER functions require individual review. The current linter reports authenticated execution warnings for privileged functions; some are intentionally callable and enforce authorization internally, but every entry needs a caller/authorization review.
 - The current performance linter reports no warnings. The security linter currently flags 47 authenticated-callable SECURITY DEFINER functions. Initial screening found identity or role-check references in the reviewed definitions, but this does not replace individual authorization review; keep all 47 warnings open until that review is complete. The earlier multiple-permissive-policy warnings were cleared by later database changes.
 - A fresh catalog/ACL screen on 27 December 2026 found 58 public SECURITY DEFINER functions: all 58 have explicit ACLs and an empty `search_path` setting; zero are executable by `anon`; 46 are executable by `authenticated`; and zero authenticated-callable non-trigger functions lacked the simple source markers `auth.uid()`, `is_solyx_admin()`, or `founder`. The advisor's 47 warnings and this public-schema count have different query scopes and are not assumed to be a one-to-one match. This is a screening result only: those markers do not prove that each authorization path is correct, and the linter warnings remain open pending per-function review.
-- The SQL security-contract script passed again after the clan-leave serialization change, including anonymous privilege boundaries, unauthenticated mutation-RPC rejection, and an assertion that the clan-row lock is acquired before the member-role check.
+- The SQL security-contract script passed after the clan-leave and deleted-message pin fixes, including anonymous privilege boundaries, unauthenticated mutation-RPC rejection, clan-row lock ordering, and the deleted-message pin guard.
 - Additional unauthenticated checks for the friend-list and privacy-settings RPCs passed; no rows were returned and no privacy records were created.
 - The latest advisor run reports zero critical issues and zero performance warnings. Forty-seven authenticated-callable SECURITY DEFINER warnings remain open for individual review. Three additional INFO-level `rls_enabled_no_policy` notices correspond to the internal tables documented above.
 - End-to-end tests from real authenticated and anonymous client sessions have not yet been completed.
