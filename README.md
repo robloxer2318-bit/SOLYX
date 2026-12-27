@@ -29,7 +29,7 @@ The current target date is **7 January 2027**. This is a target, not a guarantee
 │   ├── ACCOUNT_CLIENT.md\n│   ├── ARCHITECTURE.md
 │   ├── ROADMAP.md
 │   └── SECURITY.md
-├── supabase/\n│   └── migrations/\n└── .gitignore
+├── supabase/\n│   └── migrations/\n├── supabase/tests/\n│   └── security_contracts.sql\n└── .gitignore
 ```
 
 ## Development principles
