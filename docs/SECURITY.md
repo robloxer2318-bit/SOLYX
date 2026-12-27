@@ -12,6 +12,7 @@
 - Treat user-generated content and external API responses as untrusted input.
 - The public `solyx-avatars` bucket is intentionally readable; authenticated uploads, reads of object metadata, updates, and deletes must be restricted to the caller's own UUID folder. Keep the 5 MiB limit and PNG/JPEG/WebP MIME allowlist.
 - Global chat reads must apply `solyx_should_hide_global_message(sender_id)` in the SELECT RLS policy, so blocks are enforced by the database rather than only by client-side filtering.
+- Existing DMs and shared conversations must serialize sends against block/unblock using the canonical per-user-pair advisory lock. Enforce this in both the BEFORE INSERT trigger and the `chat_messages` INSERT RLS policy; message pin/reaction RPCs must apply the same check.
 - Internal functions in the `private` schema should not be directly executable by `authenticated`; expose only narrow API wrappers with an empty `search_path`, explicit role/identity checks in the protected helper, and narrowly scoped grants.
 
 ## Review checklist for database changes
