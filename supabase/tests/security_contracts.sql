@@ -109,13 +109,58 @@ BEGIN
     RAISE EXCEPTION 'privacy RPCs must use an empty search_path';
   END IF;
 
+  IF position('FOR UPDATE' IN pg_get_functiondef('public.solyx_block_user(uuid)'::regprocedure)) = 0
+     OR position('solyx-user-pair:' IN pg_get_functiondef('public.solyx_block_user(uuid)'::regprocedure)) = 0
+     OR position('FOR UPDATE' IN pg_get_functiondef('public.solyx_block_user(uuid)'::regprocedure))
+        > position('solyx-user-pair:' IN pg_get_functiondef('public.solyx_block_user(uuid)'::regprocedure))
+     OR position('solyx-user-pair:' IN pg_get_functiondef('public.solyx_block_user(uuid)'::regprocedure))
+        > position('INSERT INTO public.solyx_user_blocks' IN pg_get_functiondef('public.solyx_block_user(uuid)'::regprocedure)) THEN
+    RAISE EXCEPTION 'block_user must lock pending requests and then the user pair before writing the block';
+  END IF;
+
+  IF position('solyx-user-pair:' IN pg_get_functiondef('public.solyx_unblock_user(uuid)'::regprocedure)) = 0
+     OR position('solyx-user-pair:' IN pg_get_functiondef('public.solyx_unblock_user(uuid)'::regprocedure))
+        > position('DELETE FROM public.solyx_user_blocks' IN pg_get_functiondef('public.solyx_unblock_user(uuid)'::regprocedure)) THEN
+    RAISE EXCEPTION 'unblock_user must serialize with pair interactions';
+  END IF;
+
+  IF position('solyx-user-pair:' IN pg_get_functiondef('public.solyx_start_dm(uuid)'::regprocedure)) = 0
+     OR position('solyx-user-pair:' IN pg_get_functiondef('public.solyx_start_dm(uuid)'::regprocedure))
+        > position('solyx_can_start_dm' IN pg_get_functiondef('public.solyx_start_dm(uuid)'::regprocedure)) THEN
+    RAISE EXCEPTION 'start_dm must acquire the pair lock before checking block/privacy state';
+  END IF;
+
+  IF position('solyx-user-pair:' IN pg_get_functiondef('public.solyx_enforce_block_on_friend_request()'::regprocedure)) = 0
+     OR position('solyx-user-pair:' IN pg_get_functiondef('public.solyx_enforce_block_on_friend_request()'::regprocedure))
+        > position('solyx_is_blocked_between' IN pg_get_functiondef('public.solyx_enforce_block_on_friend_request()'::regprocedure))
+     OR position('solyx-user-pair:' IN pg_get_functiondef('public.solyx_enforce_block_on_friend_request()'::regprocedure))
+        > position('solyx_can_receive_friend_request' IN pg_get_functiondef('public.solyx_enforce_block_on_friend_request()'::regprocedure)) THEN
+    RAISE EXCEPTION 'friend request trigger must serialize before block/privacy checks';
+  END IF;
+
+  IF position('solyx-user-pair:' IN pg_get_functiondef('public.solyx_create_group(text,uuid[])'::regprocedure)) = 0
+     OR position('solyx-user-pair:' IN pg_get_functiondef('public.solyx_create_group(text,uuid[])'::regprocedure))
+        > position('FROM public.friendships' IN pg_get_functiondef('public.solyx_create_group(text,uuid[])'::regprocedure))
+     OR position('solyx-user-pair:' IN pg_get_functiondef('public.solyx_create_group(text,uuid[])'::regprocedure))
+        > position('solyx_is_blocked_between' IN pg_get_functiondef('public.solyx_create_group(text,uuid[])'::regprocedure)) THEN
+    RAISE EXCEPTION 'create_group must lock invited user pairs before membership checks';
+  END IF;
+
+  IF position('solyx-user-pair:' IN pg_get_functiondef('public.solyx_group_add_members(uuid,uuid[])'::regprocedure)) = 0
+     OR position('solyx-user-pair:' IN pg_get_functiondef('public.solyx_group_add_members(uuid,uuid[])'::regprocedure))
+        > position('FROM public.friendships' IN pg_get_functiondef('public.solyx_group_add_members(uuid,uuid[])'::regprocedure))
+     OR position('solyx-user-pair:' IN pg_get_functiondef('public.solyx_group_add_members(uuid,uuid[])'::regprocedure))
+        > position('solyx_is_blocked_between' IN pg_get_functiondef('public.solyx_group_add_members(uuid,uuid[])'::regprocedure)) THEN
+    RAISE EXCEPTION 'group_add_members must lock invited user pairs before membership checks';
+  END IF;
+
   FOR f IN
     SELECT p.oid::regprocedure AS signature
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public'
       AND p.proname IN (
-        'solyx_start_dm','solyx_clan_create','solyx_clan_leave',
+        'solyx_start_dm','solyx_block_user','solyx_unblock_user','solyx_clan_create','solyx_clan_leave',
         'solyx_clan_request_join','solyx_clan_review_join',
         'solyx_clan_set_role','solyx_clan_transfer_leader',
         'solyx_create_group','solyx_group_add_members',
@@ -140,6 +185,8 @@ $test$;
 DO $auth_tests$
 BEGIN
   BEGIN PERFORM public.solyx_start_dm(gen_random_uuid()); RAISE EXCEPTION 'start_dm accepted no-auth'; EXCEPTION WHEN SQLSTATE '42501' OR SQLSTATE '22023' THEN NULL; END;
+  BEGIN PERFORM public.solyx_block_user(gen_random_uuid()); RAISE EXCEPTION 'block_user accepted no-auth'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
+  BEGIN PERFORM public.solyx_unblock_user(gen_random_uuid()); RAISE EXCEPTION 'unblock_user accepted no-auth'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
   BEGIN PERFORM public.solyx_clan_create('Test Clan','TST',''); RAISE EXCEPTION 'clan_create accepted no-auth'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
   BEGIN PERFORM public.solyx_clan_leave(gen_random_uuid()); RAISE EXCEPTION 'clan_leave accepted no-auth'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
   BEGIN PERFORM public.solyx_clan_request_join(gen_random_uuid(),''); RAISE EXCEPTION 'clan_request_join accepted no-auth'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
