@@ -30,13 +30,15 @@ This file records verified backend state; it is not a claim that the client appl
 
 - Supabase Auth leaked-password protection is disabled and needs to be enabled in project settings. The current connector does not expose that Auth dashboard setting.
 - Remaining SECURITY DEFINER functions require individual review. The current linter reports authenticated execution warnings for privileged functions; some are intentionally callable and enforce authorization internally, but every entry needs a caller/authorization review.
-- The current performance linter reports no warnings. The security linter currently flags 47 authenticated-callable SECURITY DEFINER functions; each has internal role/ownership checks or is a user-scoped helper, but the warnings remain for review. The earlier multiple-permissive-policy warnings were cleared by later database changes.
+- The current performance linter reports no warnings. The security linter currently flags 47 authenticated-callable SECURITY DEFINER functions. Initial screening found identity or role-check references in the reviewed definitions, but this does not replace individual authorization review; keep all 47 warnings open until that review is complete. The earlier multiple-permissive-policy warnings were cleared by later database changes.
 - End-to-end tests from real authenticated and anonymous client sessions have not yet been completed.
 
 ## Release readiness
 
 - No published release row or downloadable release artifact is present.
 - Group/clan and DM write RPC definitions have been hardened, but real multi-user end-to-end tests are still required to confirm all flows under authenticated sessions.
-- Initial SOLYX Account web client is present; GitHub Actions successfully completed TypeScript typecheck and production build. Live Auth smoke tests and deployment are still outstanding.
+- Initial SOLYX Account web client is present. GitHub Actions run #49 passed typecheck and production build for commit `f82df6c`; later Account and workflow changes have not yet been confirmed by a newer run. The CI workflow now supports manual dispatch and uploads the `dist/` build artifact when it runs.
+- `package-lock.json` is not yet present; CI currently uses `npm install`, so dependency resolution is not fully lockfile-reproducible.
+- Live Auth smoke tests and deployment are still outstanding.
 - No desktop launcher installer or release package is present in this repository yet.
 - Do not announce a production-ready release until authentication, authorization, packaging, installation, upgrade, and rollback tests pass.
