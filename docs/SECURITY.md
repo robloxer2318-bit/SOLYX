@@ -12,6 +12,7 @@
 - Treat user-generated content and external API responses as untrusted input.
 - The public `solyx-avatars` bucket is intentionally readable; authenticated uploads, reads of object metadata, updates, and deletes must be restricted to the caller's own UUID folder. Keep the 5 MiB limit and PNG/JPEG/WebP MIME allowlist.
 - Global chat reads must apply `solyx_should_hide_global_message(sender_id)` in the SELECT RLS policy, so blocks are enforced by the database rather than only by client-side filtering.
+- Internal functions in the `private` schema should not be directly executable by `authenticated`; expose only narrow API wrappers with an empty `search_path`, explicit role/identity checks in the protected helper, and narrowly scoped grants.
 
 ## Review checklist for database changes
 
@@ -27,6 +28,7 @@
 ## Current known follow-ups
 
 - Review remaining SECURITY DEFINER functions individually; do not blanket-revoke them without understanding callers.
+- Keep direct EXECUTE grants on internal `private` helpers revoked; test any public wrapper that delegates to those helpers before changing its security mode.
 - Enable and verify leaked-password protection in Supabase Auth settings.
 - Perform end-to-end authorization tests from an untrusted client before release.
 
