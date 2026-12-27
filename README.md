@@ -1,14 +1,14 @@
 # SOLYX
 
-SOLYX is a planned ecosystem of user-facing services and desktop tools.
+SOLYX is an ecosystem of user-facing services and desktop tools.
 
-> **Project status:** in development. This repository is being initialized; a working public client and release package are not yet present.
+> **Project status:** in development. The Account web client is implemented as an initial version; production deployment and live end-to-end verification are still pending.
 
-## Planned components
+## Components
 
-| Component | Purpose | Current status |
+| Component | Purpose | Status |
 |---|---|---|
-| SOLYX Account | User accounts and identity | Backend development |
+| SOLYX Account | User accounts, identity, and profile | Initial web client implemented; live verification pending |
 | SOLYX Guard | Security and account protection | Planned |
 | SOLYX Workshop | User-facing tools and extensions | Planned |
 | SOLYX Studio | Creator and project tools | Planned |
@@ -20,16 +20,36 @@ The Minecraft launcher functionality is out of scope.
 
 The current target date is **7 January 2027**. This is a target, not a guarantee. Features will be marked as released only after they are implemented and verified.
 
-## Current implementation\n\n- SOLYX Account: initial browser client with email registration, sign-in, password recovery, and profile editing.\n- Supabase Edge Function sources are tracked under `supabase/functions/`.\n- Database hardening migrations from the current work are tracked under `supabase/migrations/`.\n- CI checks TypeScript and creates a production web build.\n\nThe account client still needs project environment configuration and live end-to-end testing. It is not yet a production release.\n\n## Repository layout
+## Current implementation
+
+- SOLYX Account browser client: email registration, sign-in, password recovery, profile editing, avatar upload, and privacy settings.
+- Supabase Edge Function sources are tracked under `supabase/functions/`.
+- Recent database hardening migrations are tracked under `supabase/migrations/`.
+- GitHub Actions CI runs TypeScript typechecking and a production Vite build.
+- Database security contract checks are tracked under `supabase/tests/`.
+
+The Account client still needs project environment configuration and live end-to-end testing. It is not yet a production release.
+
+## Repository layout
 
 ```text
 .
-├── README.md
+├── .github/workflows/ci.yml
 ├── docs/
-│   ├── ACCOUNT_CLIENT.md\n│   ├── ARCHITECTURE.md
+│   ├── ACCOUNT_CLIENT.md
+│   ├── ARCHITECTURE.md
+│   ├── BACKEND_STATUS.md
+│   ├── MIGRATION_HISTORY_GAP.md
 │   ├── ROADMAP.md
 │   └── SECURITY.md
-├── supabase/\n│   └── migrations/\n├── supabase/tests/\n│   └── security_contracts.sql\n└── .gitignore
+├── src/
+├── supabase/
+│   ├── functions/
+│   ├── migrations/
+│   └── tests/
+├── index.html
+├── package.json
+└── vite.config.ts
 ```
 
 ## Development principles
