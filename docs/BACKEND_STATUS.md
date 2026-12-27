@@ -39,7 +39,8 @@ This file records verified backend state; it is not a claim that the client appl
 - The SQL security-contract script passed after the clan-leave, deleted-message pin, and privacy RPC search-path fixes, including anonymous privilege boundaries, unauthenticated mutation-RPC rejection, clan-row lock ordering, deleted-message pin guard, and empty search_path assertions for the privacy RPCs.
 - Additional unauthenticated checks for the friend-list and privacy-settings RPCs passed; no rows were returned and no privacy records were created.
 - The latest advisor run reports zero critical issues and zero performance warnings. Forty-seven authenticated-callable SECURITY DEFINER warnings remain open for individual review. Three additional INFO-level `rls_enabled_no_policy` notices correspond to the internal tables documented above.
-- End-to-end tests from real authenticated and anonymous client sessions have not yet been completed.
+- A transactional Account smoke test now simulates the `authenticated` database role using an existing Auth user and verifies privacy reads, friend-list reads, profile upsert, and selected-presence privacy updates. It passed and the outer transaction rolled back; post-test counts confirmed zero profile, privacy-settings, and selected-presence rows were left behind. This does not substitute for an HTTP Auth/browser end-to-end test.
+- Network-failure handling was added to Account session restoration, profile/settings loading, profile saves, avatar upload/cleanup, privacy saves, password changes, and sign-out. The latest client source passed CI run #101 (typecheck and production build).
 
 ## Release readiness
 
