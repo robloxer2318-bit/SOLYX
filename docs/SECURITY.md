@@ -32,6 +32,9 @@
 - Keep direct EXECUTE grants on internal `private` helpers revoked; test any public wrapper that delegates to those helpers before changing its security mode.
 - Enable and verify leaked-password protection in Supabase Auth settings.
 - Perform end-to-end authorization tests from an untrusted client before release.
+- Confirm the moderation role hierarchy before granting Administrator roles: `admin_moderation_action` currently checks global SOLYX-admin status but does not impose a separate target-role hierarchy (for example, protecting Founder or Administrator targets from lower-ranked moderators).
+- Confirm the intended unpin policy: `solyx_unpin_dm_message` currently allows any member of the conversation to remove a pin; decide whether that is the intended shared-chat behavior or whether pin ownership/moderator checks are required.
+- `supabase/tests/admin_authorization_smoke.sql` is the negative test for non-admin access to privileged admin/KeyGuard RPCs. It does not test the unresolved admin-to-admin role hierarchy above.
 
 ## Incident response
 
