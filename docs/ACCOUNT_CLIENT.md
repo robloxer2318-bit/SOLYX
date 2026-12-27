@@ -19,12 +19,12 @@ This is an initial account client, not the complete SOLYX ecosystem or desktop l
 
 ## Local setup
 
-1. Install Node.js 22 or a compatible supported Node.js release.
+1. Install Node.js 22.
 2. Copy `.env.example` to `.env.local`.
 3. Set `VITE_SUPABASE_URL` to the SOLYX Core project URL.
 4. Set `VITE_SUPABASE_ANON_KEY` to the project's public/publishable key.
-5. Install dependencies with `npm install`.
-6. Run `npm run dev`.
+5. Install the exact locked dependencies with `npm ci`.
+6. Run `npm run dev` for local browser testing.
 7. Run `npm run typecheck` and `npm run build` before publishing.
 
 Never use a Supabase service-role key in any variable prefixed with `VITE_`. Vite variables are bundled into browser code.
