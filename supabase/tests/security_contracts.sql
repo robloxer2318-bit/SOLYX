@@ -107,6 +107,33 @@ BEGIN
     RAISE EXCEPTION 'a public SECURITY DEFINER function still uses search_path=public';
   END IF;
 
+  IF EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'private'
+      AND p.proname IN ('claim_event_pin', 'has_admin_access', 'resolve_solyx_username')
+      AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
+  ) THEN
+    RAISE EXCEPTION 'authenticated must not execute internal private helper functions directly';
+  END IF;
+
+  IF EXISTS (
+    SELECT required.signature
+    FROM (VALUES
+      ('account.has_admin_access()'::regprocedure),
+      ('public.claim_event_pin(uuid)'::regprocedure),
+      ('public.resolve_solyx_username(text)'::regprocedure)
+    ) AS required(signature)
+    JOIN pg_proc p ON p.oid = required.signature
+    WHERE NOT p.prosecdef
+       OR coalesce(array_to_string(p.proconfig, ','), '') NOT LIKE '%search_path=""%'
+       OR NOT has_function_privilege('authenticated', p.oid, 'EXECUTE')
+       OR has_function_privilege('anon', p.oid, 'EXECUTE')
+  ) THEN
+    RAISE EXCEPTION 'private helper API wrappers must be hardened SECURITY DEFINER functions callable only by authenticated users';
+  END IF;
+
   IF to_regclass('public.solyx_clan_members_one_clan_per_user') IS NULL
      OR to_regclass('public.solyx_clan_members_one_leader_per_clan') IS NULL
      OR to_regclass('public.solyx_group_roles_one_owner_per_conversation') IS NULL THEN
