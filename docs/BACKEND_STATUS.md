@@ -7,7 +7,7 @@ This file records verified backend state; it is not a claim that the client appl
 - Project: SOLYX Core.
 - Current database migration history contains 49 entries as of 27 December 2026.
 - The latest recorded migration is `20261227114035_harden_public_definer_search_paths`.
-- The repository is being brought into alignment incrementally. Earlier database migrations are not yet mirrored here, so do not treat this repository as a complete, reproducible database baseline yet.
+- The repository is being brought into alignment incrementally. Eight recent migrations are mirrored; 49 historical migration SQL sources are not yet recovered. See `docs/MIGRATION_HISTORY_GAP.md`. Do not treat this repository as a complete, reproducible database baseline yet.
 
 ## Verified controls
 
