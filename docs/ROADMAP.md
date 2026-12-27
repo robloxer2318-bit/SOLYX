@@ -11,11 +11,11 @@ This roadmap separates confirmed backend work from work that remains planned. A 
 - [x] Anonymous execution restricted for user-scoped RPC functions.
 - [x] Telegram publication Edge Function deployed with duplicate protection and explicit stale-reservation recovery.
 - [x] Latest-release metadata Edge Function deployed.
-- [ ] Public client application and UI.
+- [x] Initial SOLYX Account browser client (email auth, password recovery, profile editing).
 - [ ] Desktop launcher implementation and packaging.
 - [ ] Published release record and downloadable release artifact.
-- [ ] End-to-end authentication and account flows tested from a client.
-- [ ] Release smoke test and rollback procedure.
+- [ ] End-to-end authentication and account flows tested against the live Supabase project.
+- [ ] Release smoke test and rollback procedure.\n- [x] GitHub Actions CI for Account TypeScript typecheck and production build.
 
 ## Phase 1 — establish a verifiable foundation
 
