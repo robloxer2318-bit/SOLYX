@@ -6,6 +6,7 @@ type Profile = {
   user_id: string;
   display_name: string;
   avatar_url: string | null;
+  avatar_path: string | null;
 };
 
 type Mode = "signin" | "signup" | "forgot" | "recovery";
@@ -18,6 +19,7 @@ export default function App() {
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -57,7 +59,7 @@ export default function App() {
     async function loadProfile() {
       const { data, error: readError } = await supabase!
         .from("solyx_profiles")
-        .select("user_id,display_name,avatar_url")
+        .select("user_id,display_name,avatar_url,avatar_path")
         .eq("user_id", user.id)
         .maybeSingle();
 
@@ -81,7 +83,7 @@ export default function App() {
       const { data: created, error: createError } = await supabase!
         .from("solyx_profiles")
         .insert({ user_id: user.id, display_name: fallbackName })
-        .select("user_id,display_name,avatar_url")
+        .select("user_id,display_name,avatar_url,avatar_path")
         .single();
 
       if (!alive) return;
@@ -159,13 +161,77 @@ export default function App() {
         { user_id: session.user.id, display_name: cleanName },
         { onConflict: "user_id" },
       )
-      .select("user_id,display_name,avatar_url")
+      .select("user_id,display_name,avatar_url,avatar_path")
       .single();
 
     if (saveError) setError("Не удалось сохранить профиль: " + saveError.message);
     else {
       setProfile(data as Profile);
       setNotice("Изменения профиля сохранены.");
+    }
+    setBusy(false);
+  }
+
+  async function uploadAvatar() {
+    if (!supabase || !session?.user || !avatarFile) return;
+    const allowedTypes = ["image/png", "image/jpeg", "image/webp"];
+    if (!allowedTypes.includes(avatarFile.type)) {
+      setError("Поддерживаются только PNG, JPEG и WebP.");
+      return;
+    }
+    if (avatarFile.size > 5 * 1024 * 1024) {
+      setError("Размер аватара не должен превышать 5 МБ.");
+      return;
+    }
+
+    const extension = avatarFile.type === "image/jpeg" ? "jpg" : avatarFile.type.split("/")[1];
+    const path = `${session.user.id}/${crypto.randomUUID()}.${extension}`;
+    setBusy(true);
+    setError("");
+    setNotice("");
+
+    const { error: uploadError } = await supabase.storage
+      .from("solyx-avatars")
+      .upload(path, avatarFile, {
+        cacheControl: "3600",
+        contentType: avatarFile.type,
+        upsert: false,
+      });
+
+    if (uploadError) {
+      setError("Не удалось загрузить аватар: " + uploadError.message);
+      setBusy(false);
+      return;
+    }
+
+    const { data: publicData } = supabase.storage.from("solyx-avatars").getPublicUrl(path);
+    const cleanName = (displayName.trim() || profile?.display_name || "SOLYX User").slice(0, 48);
+    const { data, error: saveError } = await supabase
+      .from("solyx_profiles")
+      .upsert(
+        {
+          user_id: session.user.id,
+          display_name: cleanName,
+          avatar_url: publicData.publicUrl,
+          avatar_path: path,
+        },
+        { onConflict: "user_id" },
+      )
+      .select("user_id,display_name,avatar_url,avatar_path")
+      .single();
+
+    if (saveError) {
+      await supabase.storage.from("solyx-avatars").remove([path]);
+      setError("Файл загружен, но профиль не обновлён: " + saveError.message);
+    } else {
+      const previousPath = profile?.avatar_path;
+      setProfile(data as Profile);
+      setDisplayName(cleanName);
+      setAvatarFile(null);
+      setNotice("Аватар обновлён.");
+      if (previousPath && previousPath !== path) {
+        await supabase.storage.from("solyx-avatars").remove([previousPath]);
+      }
     }
     setBusy(false);
   }
@@ -224,7 +290,11 @@ export default function App() {
           <h1>Твой SOLYX</h1>
           <p className="muted">Сессия активна. Профиль связан с SOLYX Core.</p>
           <div className="identity">
-            <div className="avatar">{(profile?.display_name || session.user.email || "S").slice(0, 1).toUpperCase()}</div>
+            <div className="avatar">
+              {profile?.avatar_url
+                ? <img src={profile.avatar_url} alt="Аватар профиля" />
+                : (profile?.display_name || session.user.email || "S").slice(0, 1).toUpperCase()}
+            </div>
             <div>
               <strong>{profile?.display_name || "Загрузка профиля…"}</strong>
               <span>{session.user.email}</span>
@@ -236,6 +306,19 @@ export default function App() {
             <input id="displayName" value={displayName} onChange={(e) => setDisplayName(e.target.value)} maxLength={48} required />
             <button className="button primary" disabled={busy}>Сохранить профиль</button>
           </form>
+          <div className="avatar-upload">
+            <label htmlFor="avatarFile">Аватар профиля</label>
+            <input
+              id="avatarFile"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={(e) => setAvatarFile(e.target.files?.[0] ?? null)}
+            />
+            <span className="hint">PNG, JPEG или WebP · до 5 МБ</span>
+            <button className="button quiet" type="button" onClick={uploadAvatar} disabled={busy || !avatarFile}>
+              {busy ? "Загружаю…" : "Загрузить аватар"}
+            </button>
+          </div>
           <div className="divider" />
           <div className="feature-row">
             <div><strong>Account</strong><span>Аккаунт и профиль</span></div>
