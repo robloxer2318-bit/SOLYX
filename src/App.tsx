@@ -17,6 +17,11 @@ type PrivacySettings = {
   selected_friends: string[];
 };
 
+type Friend = {
+  user_id: string;
+  display_name: string;
+};
+
 type Mode = "signin" | "signup" | "forgot" | "recovery";
 
 export default function App() {
@@ -24,6 +29,7 @@ export default function App() {
   const [mode, setMode] = useState<Mode>("signin");
   const [profile, setProfile] = useState<Profile | null>(null);
   const [privacy, setPrivacy] = useState<PrivacySettings | null>(null);
+  const [friends, setFriends] = useState<Friend[]>([]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -116,13 +122,21 @@ export default function App() {
       return;
     }
     let alive = true;
-    supabase.rpc("solyx_get_my_privacy_settings").then(({ data, error: privacyError }) => {
+    Promise.all([
+      supabase.rpc("solyx_get_my_privacy_settings"),
+      supabase.rpc("solyx_list_friends"),
+    ]).then(([privacyResult, friendsResult]) => {
       if (!alive) return;
-      if (privacyError) {
-        setError("Не удалось загрузить настройки приватности: " + privacyError.message);
-        return;
+      if (privacyResult.error) {
+        setError("Не удалось загрузить настройки приватности: " + privacyResult.error.message);
+      } else {
+        setPrivacy(privacyResult.data as PrivacySettings);
       }
-      setPrivacy(data as PrivacySettings);
+      if (friendsResult.error) {
+        setError("Не удалось загрузить список друзей: " + friendsResult.error.message);
+      } else {
+        setFriends((friendsResult.data ?? []) as Friend[]);
+      }
     });
     return () => {
       alive = false;
@@ -274,7 +288,7 @@ export default function App() {
       p_friend_request_visibility: privacy.friend_request_visibility,
       p_dm_visibility: privacy.dm_visibility,
       p_searchable: privacy.searchable,
-      p_selected_friend_ids: null,
+      p_selected_friend_ids: privacy.presence_visibility === "selected" ? privacy.selected_friends : null,
     });
     if (saveError) {
       setError("Не удалось сохранить приватность: " + saveError.message);
@@ -382,10 +396,32 @@ export default function App() {
                   >
                     <option value="everyone">Все пользователи</option>
                     <option value="friends">Только друзья</option>
-                    <option value="selected" disabled>Выбранные друзья (список отдельно)</option>
+                    <option value="selected">Выбранные друзья</option>
                     <option value="nobody">Никто</option>
                   </select>
                 </label>
+                {privacy.presence_visibility === "selected" && (
+                  <div className="selected-friends">
+                    <strong>Кому показывать присутствие</strong>
+                    {friends.length === 0 ? (
+                      <p className="hint">Пока нет друзей для выбора. Добавь друзей, чтобы настроить этот список.</p>
+                    ) : friends.map((friend) => (
+                      <label key={friend.user_id} className="friend-option">
+                        <input
+                          type="checkbox"
+                          checked={privacy.selected_friends.includes(friend.user_id)}
+                          onChange={(event) => setPrivacy({
+                            ...privacy,
+                            selected_friends: event.target.checked
+                              ? [...new Set([...privacy.selected_friends, friend.user_id])]
+                              : privacy.selected_friends.filter((id) => id !== friend.user_id),
+                          })}
+                        />
+                        <span>{friend.display_name}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
                 <label>
                   Кто может отправлять заявки
                   <select
