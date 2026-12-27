@@ -53,6 +53,13 @@ footer { color: #756c86; font-size: 11px; text-align: center; margin-top: 22px; 
 .divider { height: 1px; background: var(--line); margin: 24px 0 12px; }
 .feature-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .feature-row div { display: grid; gap: 4px; }
+.privacy-panel { margin-top: 20px; }
+.privacy-panel h2 { margin: 0 0 16px; font-size: 23px; letter-spacing: -.03em; }
+.privacy-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; margin: 18px 0; }
+.privacy-grid label { display: grid; gap: 8px; color: #d7d0e5; font-size: 12px; font-weight: 650; }
+.privacy-grid select { width: 100%; min-width: 0; padding: 11px 12px; border: 1px solid var(--line); border-radius: 11px; color: #f4f0ff; background: #100d1c; }
+.privacy-grid .privacy-check { display: flex; flex-direction: row; align-items: center; gap: 10px; align-self: end; min-height: 42px; }
+.privacy-check input { accent-color: #a78bfa; width: 16px; height: 16px; }
 .feature-row span { color: var(--muted); font-size: 12px; }
 .tag { white-space: nowrap; border-radius: 999px; padding: 6px 10px; font-size: 11px !important; }
 .tag.ready { color: #86efac; background: rgba(34,197,94,.1); }
@@ -64,5 +71,6 @@ code { color: #d8c8ff; }
   .shell { padding: 24px 0; }
   .panel { padding: 26px 20px; border-radius: 20px; }
   .identity { flex-wrap: wrap; }
+  .privacy-grid { grid-template-columns: 1fr; }
   .status-dot { margin-left: 57px; }
 }
