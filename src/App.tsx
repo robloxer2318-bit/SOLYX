@@ -384,9 +384,15 @@ export default function App() {
     try {
       const { data, error: signedError } = await supabase.storage.from("solyx-workshop").createSignedUrl(item.package_path, 300, { download: item.package_name });
       if (signedError) throw signedError;
-      const { data: count, error: countError } = await supabase.rpc("workshop_record_download", { p_item_id: item.id });
-      if (countError) throw countError;
-      setWorkshopItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, downloads: Number(count) } : entry));
+      const { error: eventError } = await supabase.from("workshop_download_events").insert({
+        item_id: item.id,
+        user_id: session?.user.id,
+      });
+      if (!eventError) {
+        setWorkshopItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, downloads: entry.downloads + 1 } : entry));
+      } else if (eventError.code !== "23505") {
+        throw eventError;
+      }
       const link = document.createElement("a");\n      link.href = data.signedUrl;\n      link.target = "_blank";\n      link.rel = "noopener noreferrer";\n      link.click();
     } catch (caught) {
       setError("Не удалось скачать публикацию: " + (caught instanceof Error ? caught.message : "ошибка доступа."));
