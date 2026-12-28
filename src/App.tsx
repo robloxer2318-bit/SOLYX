@@ -57,6 +57,8 @@ export default function App() {
   const [mfaFactors, setMfaFactors] = useState<Array<{ id: string; status: string; friendly_name?: string }>>([]);
   const [mfaSetup, setMfaSetup] = useState<{ factorId: string; qrCode: string; secret: string; challengeId: string } | null>(null);
   const [mfaCode, setMfaCode] = useState("");
+  const [mfaLogin, setMfaLogin] = useState<{ factorId: string; challengeId: string } | null>(null);
+  const [mfaGateReady, setMfaGateReady] = useState(false);
   const [guardSection, setGuardSection] = useState<"overview" | "authenticator" | "password">("overview");
   const [workshopTitle, setWorkshopTitle] = useState("Мой проект");
   const [workshopText, setWorkshopText] = useState("Создавай вместе с SOLYX");
@@ -84,6 +86,7 @@ export default function App() {
     supabase.auth.getSession().then(({ data, error: sessionError }) => {
       if (!alive) return;
       if (sessionError) setError(sessionError.message);
+      setMfaGateReady(!data.session);
       setSession(data.session);
     }).catch((caught) => {
       if (!alive) return;
@@ -92,6 +95,7 @@ export default function App() {
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!alive) return;
+      setMfaGateReady(!nextSession);
       setSession(nextSession);
       if (event === "PASSWORD_RECOVERY") setMode("recovery");
       if (event === "SIGNED_OUT") setProfile(null);
@@ -103,8 +107,69 @@ export default function App() {
     };
   }, []);
 
+  // Keep the application closed until Supabase confirms the session AAL.
   useEffect(() => {
     if (!supabase || !session?.user) {
+      setMfaLogin(null);
+      setMfaGateReady(true);
+      return;
+    }
+    let alive = true;
+    setMfaGateReady(false);
+    (async () => {
+      try {
+        const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (assuranceError) throw assuranceError;
+        if (assurance.nextLevel === "aal2" && assurance.currentLevel !== "aal2") {
+          const { data: factors, error: factorsError } = await supabase.auth.mfa.listFactors();
+          if (factorsError) throw factorsError;
+          const factor = factors.totp.find((entry) => entry.status === "verified");
+          if (!factor) throw new Error("Для аккаунта требуется повторная настройка двухфакторной защиты.");
+          const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: factor.id });
+          if (challengeError) throw challengeError;
+          if (!alive) return;
+          setMfaCode("");
+          setMfaLogin({ factorId: factor.id, challengeId: challenge.id });
+        } else {
+          if (!alive) return;
+          setMfaLogin(null);
+        }
+        if (alive) setMfaGateReady(true);
+      } catch {
+        if (!alive) return;
+        setError("Не удалось проверить второй фактор. Сеанс закрыт для безопасности.");
+        await supabase.auth.signOut();
+        if (alive) setMfaGateReady(true);
+      }
+    })();
+    return () => { alive = false; };
+  }, [session?.access_token, session?.user?.id]);
+
+  async function verifyMfaLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || !mfaLogin) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const { error: verifyError } = await supabase.auth.mfa.verify({
+        factorId: mfaLogin.factorId,
+        challengeId: mfaLogin.challengeId,
+        code: mfaCode.trim(),
+      });
+      if (verifyError) throw verifyError;
+      setMfaLogin(null);
+      setMfaCode("");
+      setNotice("Вход подтверждён вторым фактором.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Код не принят.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!supabase || !session?.user || !mfaGateReady || mfaLogin) {
       setProfile(null);
       return;
     }
@@ -165,10 +230,10 @@ export default function App() {
     return () => {
       alive = false;
     };
-  }, [session?.user?.id]);
+  }, [session?.user?.id, mfaGateReady, Boolean(mfaLogin)]);
 
   useEffect(() => {
-    if (!supabase || !session?.user) {
+    if (!supabase || !session?.user || !mfaGateReady || mfaLogin) {
       setPrivacy(null);
       return;
     }
@@ -256,6 +321,7 @@ export default function App() {
     try {
       const { error: removeError } = await supabase.auth.mfa.unenroll({ factorId });
       if (removeError) throw removeError;
+      await supabase.auth.refreshSession();
       await refreshMfaFactors();
       setNotice("Метод двухфакторной защиты отключён.");
     } catch (caught) {
@@ -288,12 +354,12 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (!session?.user?.id || !supabase) {
+    if (!session?.user?.id || !supabase || !mfaGateReady || mfaLogin) {
       setWorkshopItems([]);
       return;
     }
     void loadWorkshopItems();
-  }, [session?.user?.id]);
+  }, [session?.user?.id, mfaGateReady, Boolean(mfaLogin)]);
 
   async function publishWorkshopItem(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -691,7 +757,28 @@ export default function App() {
     );
   }
 
-  if (session?.user && mode !== "recovery") {
+  if (session?.user && (!mfaGateReady || mfaLogin)) {
+    return (
+      <main className="shell auth-shell">
+        <section className="panel auth-panel mfa-login-panel">
+          <div className="brand-mark">S</div>
+          <p className="eyebrow">SOLYX GUARD · MFA</p>
+          <h1>{mfaLogin ? "Подтверждение входа" : "Проверка защиты"}</h1>
+          <p className="muted">{mfaLogin ? "Введи одноразовый код из приложения-аутентификатора, чтобы завершить вход." : "Проверяем уровень защиты аккаунта. Доступ к данным пока закрыт."}</p>
+          {mfaLogin && <form className="form" onSubmit={verifyMfaLogin}>
+            <label htmlFor="mfaLoginCode"><span className="label-content"><Icon name="shield-check" />Код аутентификатора</span></label>
+            <input id="mfaLoginCode" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={mfaCode} onChange={(event) => setMfaCode(event.target.value.replace(/\D/g, ""))} required />
+            <button className="button primary icon-button" disabled={busy || mfaCode.length < 6}><Icon name="lock" />{busy ? "Проверяем…" : "Подтвердить вход"}</button>
+          </form>}
+          <Feedback error={error} notice={notice} />
+          <button className="switch-link" type="button" onClick={signOut} disabled={busy}><Icon name="log-out" />Выйти из аккаунта</button>
+        </section>
+        <footer>Доступ к SOLYX откроется после проверки второго фактора.</footer>
+      </main>
+    );
+  }
+
+  if (session?.user && mode !== "recovery" && mfaGateReady) {
     return (
       <main className="shell dashboard-shell"><div className="app-layout"><aside className="app-sidebar"><a className="wordmark sidebar-brand" href="/"><span className="brand-mark small">S</span><span>SOLYX</span></a><p className="sidebar-caption">БИБЛИОТЕКА</p><nav className="app-nav" aria-label="Разделы SOLYX"><button className={activeTab === "account" ? "nav-item active" : "nav-item"} onClick={() => setActiveTab("account")}><Icon name="user-round" />Account</button><button className={activeTab === "guard" ? "nav-item active" : "nav-item"} onClick={() => setActiveTab("guard")}><Icon name="shield-check" />Guard</button><button className={activeTab === "workshop" ? "nav-item active" : "nav-item"} onClick={() => setActiveTab("workshop")}><Icon name="blocks" />Workshop</button></nav><div className="sidebar-bottom"><div className="sidebar-user"><div className="avatar">{profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : (profile?.display_name || session.user.email || "S").slice(0, 1).toUpperCase()}</div><span><strong>{profile?.display_name || "SOLYX User"}</strong><small>Аккаунт SOLYX</small></span></div><button className="button quiet icon-button sidebar-logout" onClick={signOut} disabled={busy}><Icon name="logout" />Выйти</button></div></aside><div className="app-main"><header className="topbar"><div><p className="eyebrow">SOLYX ECOSYSTEM</p><h1 className="page-heading">{activeTab === "account" ? "Account" : activeTab === "guard" ? "Guard" : "Workshop"}</h1></div><span className="topbar-status"><i />Система активна</span></header>
         {activeTab === "account" && <section className="panel account-panel">
