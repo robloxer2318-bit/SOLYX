@@ -38,6 +38,12 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [mfaFactors, setMfaFactors] = useState<Array<{ id: string; status: string; friendly_name?: string }>>([]);
+  const [mfaSetup, setMfaSetup] = useState<{ factorId: string; qrCode: string; secret: string; challengeId: string } | null>(null);
+  const [mfaCode, setMfaCode] = useState("");
+  const [workshopTitle, setWorkshopTitle] = useState("Мой проект");
+  const [workshopText, setWorkshopText] = useState("Создавай вместе с SOLYX");
+  const [workshopAccent, setWorkshopAccent] = useState("#a78bfa");
 
   useEffect(() => {
     if (!supabase) return;
@@ -161,6 +167,89 @@ export default function App() {
       alive = false;
     };
   }, [session?.user?.id]);
+
+
+  useEffect(() => {
+    if (!supabase || !session?.user) { setMfaFactors([]); setMfaSetup(null); return; }
+    let alive = true;
+    supabase.auth.mfa.listFactors().then(({ data, error: factorError }) => {
+      if (!alive) return;
+      if (factorError) { setError("Не удалось загрузить методы защиты: " + factorError.message); return; }
+      setMfaFactors(data.totp ?? []);
+    }).catch((caught) => { if (alive) setError(caught instanceof Error ? caught.message : "Не удалось загрузить методы защиты."); });
+    return () => { alive = false; };
+  }, [session?.user?.id]);
+
+  async function refreshMfaFactors() {
+    if (!supabase) return;
+    const { data, error: factorError } = await supabase.auth.mfa.listFactors();
+    if (factorError) throw factorError;
+    setMfaFactors(data.totp ?? []);
+  }
+
+  async function beginMfaSetup() {
+    if (!supabase) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { data, error: enrollError } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: "SOLYX Guard" });
+      if (enrollError) throw enrollError;
+      const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: data.id });
+      if (challengeError) throw challengeError;
+      setMfaSetup({ factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret, challengeId: challenge.id });
+      setNotice("Отсканируй QR-код приложением-аутентификатором и введи одноразовый код.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Не удалось включить двухфакторную защиту.");
+    } finally { setBusy(false); }
+  }
+
+  async function confirmMfaSetup(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || !mfaSetup) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { error: verifyError } = await supabase.auth.mfa.verify({ factorId: mfaSetup.factorId, challengeId: mfaSetup.challengeId, code: mfaCode.trim() });
+      if (verifyError) throw verifyError;
+      setMfaSetup(null); setMfaCode("");
+      await refreshMfaFactors();
+      setNotice("Двухфакторная защита включена.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Код не принят. Проверь время на устройстве и попробуй снова.");
+    } finally { setBusy(false); }
+  }
+
+  async function removeMfaFactor(factorId: string) {
+    if (!supabase) return;
+    if (!window.confirm("Отключить этот метод двухфакторной защиты?")) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { error: removeError } = await supabase.auth.mfa.unenroll({ factorId });
+      if (removeError) throw removeError;
+      await refreshMfaFactors();
+      setNotice("Метод двухфакторной защиты отключён.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Не удалось отключить метод защиты.");
+    } finally { setBusy(false); }
+  }
+
+  function downloadWorkshopCard() {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1200; canvas.height = 675;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) { setError("Браузер не поддерживает создание изображения."); return; }
+    const gradient = ctx.createLinearGradient(0, 0, 1200, 675);
+    gradient.addColorStop(0, "#171126"); gradient.addColorStop(1, "#090812");
+    ctx.fillStyle = gradient; ctx.fillRect(0, 0, 1200, 675);
+    ctx.fillStyle = workshopAccent; ctx.globalAlpha = .22;
+    ctx.beginPath(); ctx.arc(1040, 80, 330, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.fillStyle = workshopAccent; ctx.font = "800 26px sans-serif"; ctx.fillText("SOLYX WORKSHOP", 86, 100);
+    ctx.fillStyle = "#f7f4ff"; ctx.font = "800 72px sans-serif";
+    wrapCanvasText(ctx, workshopTitle, 1020).slice(0, 2).forEach((line, i) => ctx.fillText(line, 86, 290 + i * 86));
+    ctx.fillStyle = "#c4bdd5"; ctx.font = "400 34px sans-serif";
+    wrapCanvasText(ctx, workshopText, 1020).slice(0, 3).forEach((line, i) => ctx.fillText(line, 86, 480 + i * 48));
+    ctx.fillStyle = workshopAccent; ctx.fillRect(86, 570, 120, 8);
+    const link = document.createElement("a");
+    link.download = "solyx-workshop-card.png"; link.href = canvas.toDataURL("image/png"); link.click();
+  }
 
   async function submitAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
