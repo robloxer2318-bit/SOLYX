@@ -638,6 +638,7 @@ export default function App() {
             </section>
           )}
           <div className="divider" />
+        </section>}
         {activeTab === "guard" && <section className="panel module-panel" id="guard">
           <p className="eyebrow">SOLYX GUARD</p>
           <h2 className="heading-icon"><Icon name="shield-check" />Защита аккаунта</h2>
