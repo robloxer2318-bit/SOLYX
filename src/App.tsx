@@ -487,7 +487,14 @@ export default function App() {
 
   async function submitAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase) return;
+    if (!supabase || busy) return;
+
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail) {
+      setError("Укажи адрес электронной почты.");
+      return;
+    }
+
     setBusy(true);
     setError("");
     setNotice("");
@@ -496,41 +503,62 @@ export default function App() {
       if (mode === "signup") {
         const cleanDisplayName = displayName.trim();
         if (cleanDisplayName.length < 1 || cleanDisplayName.length > 48) {
-          setError("Имя должно содержать от 1 до 48 символов.");
-          return;
+          throw new Error("Имя должно содержать от 1 до 48 символов.");
         }
         if (password.length < 12) {
-          setError("Пароль должен содержать минимум 12 символов.");
-          return;
+          throw new Error("Пароль должен содержать минимум 12 символов.");
         }
+
         const { data, error: authError } = await supabase.auth.signUp({
-          email: email.trim(),
+          email: normalizedEmail,
           password,
           options: { data: { display_name: cleanDisplayName } },
         });
         if (authError) throw authError;
+
         if (data.session) {
           setNotice("Аккаунт создан. Добро пожаловать в SOLYX.");
         } else {
           setNotice("Письмо для подтверждения отправлено. Подтверди адрес, затем войди.");
           setMode("signin");
         }
-      } else if (mode === "forgot") {
-        const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        return;
+      }
+
+      if (mode === "forgot") {
+        const { error: resetError } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
           redirectTo: window.location.origin,
         });
         if (resetError) throw resetError;
         setNotice("Если адрес зарегистрирован, на него придёт письмо для сброса пароля.");
-      } else {
-        const { error: signInError } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
-          password,
-        });
-        if (signInError) throw signInError;
-        setNotice("Вход выполнен.");
+        return;
       }
+
+      if (mode !== "signin") {
+        throw new Error("Выбери действие авторизации и попробуй снова.");
+      }
+      if (!password) {
+        throw new Error("Введи пароль.");
+      }
+
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({
+        email: normalizedEmail,
+        password,
+      });
+      if (signInError) throw signInError;
+      if (!data.session) {
+        throw new Error("Supabase не создал сеанс. Проверь подтверждение почты и настройки авторизации.");
+      }
+
+      setPassword("");
+      setNotice("Пароль принят. Проверяем SOLYX Guard…");
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Не удалось выполнить запрос.");
+      const message = caught instanceof Error ? caught.message : "";
+      if (message === "Invalid login credentials") {
+        setError("Неверная почта или пароль. Проверь адрес, раскладку клавиатуры и попробуй ещё раз.");
+      } else {
+        setError(message || "Не удалось выполнить запрос. Проверь подключение и повтори попытку.");
+      }
     } finally {
       setBusy(false);
     }
