@@ -387,7 +387,7 @@ export default function App() {
       const { data: count, error: countError } = await supabase.rpc("workshop_record_download", { p_item_id: item.id });
       if (countError) throw countError;
       setWorkshopItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, downloads: Number(count) } : entry));
-      window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+      const link = document.createElement("a");\n      link.href = data.signedUrl;\n      link.target = "_blank";\n      link.rel = "noopener noreferrer";\n      link.click();
     } catch (caught) {
       setError("Не удалось скачать публикацию: " + (caught instanceof Error ? caught.message : "ошибка доступа."));
     }
@@ -895,7 +895,7 @@ export default function App() {
             <form className="workshop-editor" onSubmit={publishWorkshopItem}>
               <label htmlFor="workshopTitle">Название работы</label><input id="workshopTitle" value={workshopTitle} maxLength={64} onChange={(event) => setWorkshopTitle(event.target.value)} placeholder="Название проекта" required minLength={3} />
               <label htmlFor="workshopText">Описание</label><textarea id="workshopText" rows={4} maxLength={1200} value={workshopText} onChange={(event) => setWorkshopText(event.target.value)} placeholder="Расскажи, что делает твоя работа…" />
-              <label htmlFor="workshopCategory">Категория</label><select id="workshopCategory" value={workshopCategory} onChange={(event) => setWorkshopCategory(event.target.value)}><option>Игры</option><option>Карты</option><option>Моды</option><option>Скины</option><option>Инструменты</option><option>Все</option></select>
+              <label htmlFor="workshopCategory">Категория</label><select id="workshopCategory" value={workshopCategory} onChange={(event) => setWorkshopCategory(event.target.value)}><option>Игры</option><option>Карты</option><option>Моды</option><option>Скины</option><option>Инструменты</option><option>Другое</option></select>
               <label htmlFor="workshopPackage">Файл проекта (.zip)</label><input id="workshopPackage" type="file" accept=".zip,application/zip" onChange={(event) => setWorkshopPackageFile(event.target.files?.[0] ?? null)} required /><span className="hint">{workshopPackageFile ? `${workshopPackageFile.name} · ${(workshopPackageFile.size / 1048576).toFixed(1)} МБ` : "ZIP-архив до 100 МБ"}</span>
               <label htmlFor="workshopCover">Обложка (необязательно)</label><input id="workshopCover" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => setWorkshopCoverFile(event.target.files?.[0] ?? null)} /><span className="hint">{workshopCoverFile ? workshopCoverFile.name : "PNG, JPEG или WebP · до 5 МБ"}</span>
               <button className="button primary icon-button" type="submit" disabled={workshopUploading}><Icon name="upload-cloud" />{workshopUploading ? "Загружаю…" : "Опубликовать в Workshop"}</button>
