@@ -506,7 +506,7 @@ export default function App() {
           throw new Error("Имя должно содержать от 1 до 48 символов.");
         }
         if (password.length < 8) {
-          throw new Error("Пароль должен содержать минимум 12 символов.");
+          throw new Error("Пароль должен содержать минимум 8 символов.");
         }
 
         const { data, error: authError } = await supabase.auth.signUp({
@@ -1065,7 +1065,7 @@ export default function App() {
         {mode === "recovery" ? (
           <form className="form" onSubmit={updatePassword}>
             <label htmlFor="newPassword"><span className="label-content"><Icon name="lock" />Новый пароль</span></label>
-            <input id="newPassword" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={12} required />
+            <input id="newPassword" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={8} required />
             <button className="button primary icon-button" disabled={busy}><Icon name="key-round" />{busy ? "Сохраняю…" : "Обновить пароль"}</button>
           </form>
         ) : (
