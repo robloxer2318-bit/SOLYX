@@ -646,16 +646,72 @@ export default function App() {
             <span className="tag ready">Подключён</span>
           </div>
           <div className="feature-row">
-            <div className="feature-title"><Icon name="shield-check" /><span><strong>Guard</strong><span>Защита аккаунта</span></span></div>
-            <span className="tag planned">Запланирован</span>
+            <a className="feature-title feature-link" href="#guard"><Icon name="shield-check" /><span><strong>Guard</strong><span>Защита и двухфакторный вход</span></span></a>
+            <span className="tag ready">Доступен</span>
           </div>
           <div className="feature-row">
-            <div className="feature-title"><Icon name="blocks" /><span><strong>Workshop</strong><span>Инструменты экосистемы</span></span></div>
-            <span className="tag planned">Запланирован</span>
+            <a className="feature-title feature-link" href="#workshop"><Icon name="blocks" /><span><strong>Workshop</strong><span>Создание карточек проектов</span></span></a>
+            <span className="tag ready">Доступен</span>
           </div>
         </section>
+        <section className="panel module-panel" id="guard">
+          <p className="eyebrow">SOLYX GUARD</p>
+          <h2 className="heading-icon"><Icon name="shield-check" />Защита аккаунта</h2>
+          <p className="muted">Управляй дополнительной защитой входа. Секреты аутентификатора остаются у тебя.</p>
+          <div className="security-summary">
+            <div><span className="security-indicator" /><span><strong>Сессия активна</strong><small>Подключение подтверждено SOLYX Core</small></span></div>
+            <div><Icon name="mail" /><span><strong>{session.user.email_confirmed_at ? "Почта подтверждена" : "Почта ожидает подтверждения"}</strong><small>{session.user.email}</small></span></div>
+            <div><Icon name="shield" /><span><strong>{mfaFactors.length ? "Двухфакторная защита включена" : "Двухфакторная защита не настроена"}</strong><small>{mfaFactors.length ? "TOTP-аутентификатор подключён" : "Добавь приложение-аутентификатор для дополнительной защиты"}</small></span></div>
+          </div>
+          {mfaFactors.map((factor) => <div className="factor-row" key={factor.id}>
+            <span><Icon name="key-round" />{factor.friendly_name || "Аутентификатор"} · {factor.status === "verified" ? "Подтверждён" : "Не подтверждён"}</span>
+            <button className="button quiet" type="button" disabled={busy} onClick={() => removeMfaFactor(factor.id)}>Отключить</button>
+          </div>)}
+          {mfaSetup ? <form className="mfa-setup" onSubmit={confirmMfaSetup}>
+            <h3>Подключение аутентификатора</h3>
+            <p className="hint">Отсканируй QR-код в приложении-аутентификаторе. Если сканирование недоступно, введи секрет вручную.</p>
+            <img className="mfa-qr" src={mfaSetup.qrCode} alt="QR-код для настройки двухфакторной защиты" />
+            <label>Секретный ключ</label>
+            <code className="mfa-secret">{mfaSetup.secret}</code>
+            <label htmlFor="mfaCode">Одноразовый код</label>
+            <input id="mfaCode" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={mfaCode} onChange={(event) => setMfaCode(event.target.value.replace(/\D/g, ""))} required />
+            <button className="button primary" disabled={busy || mfaCode.length < 6}>Подтвердить и включить</button>
+            <button className="button quiet" type="button" onClick={() => { setMfaSetup(null); setMfaCode(""); }}>Отмена</button>
+          </form> : <button className="button primary icon-button" type="button" onClick={beginMfaSetup} disabled={busy || mfaFactors.some((factor) => factor.status === "verified")}><Icon name="shield-check" />Добавить аутентификатор</button>}
+          <div className="divider" />
+          <form className="form" onSubmit={updatePassword}>
+            <h3>Смена пароля</h3>
+            <label htmlFor="guardNewPassword"><span className="label-content"><Icon name="lock" />Новый пароль</span></label>
+            <input id="guardNewPassword" type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={8} required />
+            <button className="button quiet icon-button" disabled={busy}><Icon name="key-round" />Обновить пароль</button>
+          </form>
+        </section>
+
+        <section className="panel module-panel" id="workshop">
+          <p className="eyebrow">SOLYX WORKSHOP</p>
+          <h2 className="heading-icon"><Icon name="blocks" />Мастерская</h2>
+          <p className="muted">Создай карточку проекта и экспортируй её в PNG. Генерация происходит прямо в браузере — аккаунт и сторонние сервисы не нужны.</p>
+          <div className="workshop-grid">
+            <div className="form">
+              <label htmlFor="workshopTitle">Заголовок</label>
+              <input id="workshopTitle" value={workshopTitle} maxLength={48} onChange={(event) => setWorkshopTitle(event.target.value)} />
+              <label htmlFor="workshopText">Описание</label>
+              <textarea id="workshopText" rows={4} maxLength={140} value={workshopText} onChange={(event) => setWorkshopText(event.target.value)} />
+              <label htmlFor="workshopAccent">Акцентный цвет</label>
+              <input className="color-input" id="workshopAccent" type="color" value={workshopAccent} onChange={(event) => setWorkshopAccent(event.target.value)} />
+              <button className="button primary icon-button" type="button" onClick={downloadWorkshopCard}><Icon name="download" />Экспортировать PNG</button>
+            </div>
+            <div className="workshop-preview" style={{ "--workshop-accent": workshopAccent } as React.CSSProperties}>
+              <span>SOLYX WORKSHOP</span>
+              <strong>{workshopTitle || "Название проекта"}</strong>
+              <p>{workshopText || "Описание проекта появится здесь."}</p>
+              <i />
+            </div>
+          </div>
+        </section>
+
         <Feedback error={error} notice={notice} />
-        <footer>© 2026–2027 SOLYX. Статусы сервисов показывают текущую готовность.</footer>
+        <footer>© 2026–2027 SOLYX. Account, Guard и Workshop доступны в этой сборке.</footer>
       </main>
     );
   }
@@ -702,6 +758,19 @@ export default function App() {
   );
 }
 
+function wrapCanvasText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let line = "";
+  for (const word of words) {
+    const next = line ? line + " " + word : word;
+    if (line && ctx.measureText(next).width > maxWidth) { lines.push(line); line = word; }
+    else line = next;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
 function Icon({ name }: { name: string }) {
   const paths: Record<string, ReactNode> = {
     user: <><path d="M20 21a8 8 0 0 0-16 0" /><circle cx="12" cy="8" r="4" /></>,
@@ -722,7 +791,8 @@ function Icon({ name }: { name: string }) {
     blocks: <><rect x="3" y="3" width="8" height="8" rx="2" /><rect x="13" y="3" width="8" height="5" rx="2" /><rect x="13" y="10" width="8" height="11" rx="2" /><rect x="3" y="13" width="8" height="8" rx="2" /></>,
     logout: <><path d="M10 17l5-5-5-5m5 5H3" /><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" /></>,
     "log-in": <><path d="M10 17l5-5-5-5m5 5H3" /><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" /></>,
-    send: <><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></>
+    send: <><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></>,
+    download: <><path d="M12 3v12m-5-5 5 5 5-5" /><path d="M4 17v3h16v-3" /></>
   };
   return <svg className="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name] ?? <circle cx="12" cy="12" r="8" />}</svg>;
 }
