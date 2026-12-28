@@ -57,6 +57,7 @@ export default function App() {
   const [mfaFactors, setMfaFactors] = useState<Array<{ id: string; status: string; friendly_name?: string }>>([]);
   const [mfaSetup, setMfaSetup] = useState<{ factorId: string; qrCode: string; secret: string; challengeId: string } | null>(null);
   const [mfaCode, setMfaCode] = useState("");
+  const [guardSection, setGuardSection] = useState<"overview" | "authenticator" | "password">("overview");
   const [workshopTitle, setWorkshopTitle] = useState("Мой проект");
   const [workshopText, setWorkshopText] = useState("Создавай вместе с SOLYX");
   const [workshopSection, setWorkshopSection] = useState<"discover" | "my" | "publish">("discover");
@@ -805,37 +806,76 @@ export default function App() {
           )}
           <div className="divider" />
         </section>}
-        {activeTab === "guard" && <section className="panel module-panel" id="guard">
-          <p className="eyebrow">SOLYX GUARD</p>
-          <h2 className="heading-icon"><Icon name="shield-check" />Защита аккаунта</h2>
-          <p className="muted">Управляй дополнительной защитой входа. Секреты аутентификатора остаются у тебя.</p>
-          <div className="security-summary">
-            <div><span className="security-indicator" /><span><strong>Сессия активна</strong><small>Подключение подтверждено SOLYX Core</small></span></div>
-            <div><Icon name="mail" /><span><strong>{session.user.email_confirmed_at ? "Почта подтверждена" : "Почта ожидает подтверждения"}</strong><small>{session.user.email}</small></span></div>
-            <div><Icon name="shield" /><span><strong>{mfaFactors.length ? "Двухфакторная защита включена" : "Двухфакторная защита не настроена"}</strong><small>{mfaFactors.length ? "TOTP-аутентификатор подключён" : "Добавь приложение-аутентификатор для дополнительной защиты"}</small></span></div>
+        {activeTab === "guard" && <section className="panel module-panel guard-page" id="guard">
+          <div className="guard-heading">
+            <div>
+              <p className="eyebrow">SOLYX GUARD</p>
+              <h2 className="heading-icon"><Icon name="shield-check" />Защита аккаунта</h2>
+              <p className="muted">Управляй безопасностью входа и настройками защиты аккаунта.</p>
+            </div>
+            <div className="guard-status-pill"><span className="security-indicator" />{mfaFactors.some((factor) => factor.status === "verified") ? "Защита активна" : "Базовая защита"}</div>
           </div>
-          {mfaFactors.map((factor) => <div className="factor-row" key={factor.id}>
-            <span><Icon name="key-round" />{factor.friendly_name || "Аутентификатор"} · {factor.status === "verified" ? "Подтверждён" : "Не подтверждён"}</span>
-            <button className="button quiet" type="button" disabled={busy} onClick={() => removeMfaFactor(factor.id)}>Отключить</button>
-          </div>)}
-          {mfaSetup ? <form className="mfa-setup" onSubmit={confirmMfaSetup}>
-            <h3>Подключение аутентификатора</h3>
-            <p className="hint">Отсканируй QR-код в приложении-аутентификаторе. Если сканирование недоступно, введи секрет вручную.</p>
-            <img className="mfa-qr" src={mfaSetup.qrCode} alt="QR-код для настройки двухфакторной защиты" />
-            <label>Секретный ключ</label>
-            <code className="mfa-secret">{mfaSetup.secret}</code>
-            <label htmlFor="mfaCode">Одноразовый код</label>
-            <input id="mfaCode" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={mfaCode} onChange={(event) => setMfaCode(event.target.value.replace(/\D/g, ""))} required />
-            <button className="button primary" disabled={busy || mfaCode.length < 6}>Подтвердить и включить</button>
-            <button className="button quiet" type="button" onClick={() => { setMfaSetup(null); setMfaCode(""); }}>Отмена</button>
-          </form> : <button className="button primary icon-button" type="button" onClick={beginMfaSetup} disabled={busy || mfaFactors.some((factor) => factor.status === "verified")}><Icon name="shield-check" />Добавить аутентификатор</button>}
-          <div className="divider" />
-          <form className="form" onSubmit={updatePassword}>
-            <h3>Смена пароля</h3>
-            <label htmlFor="guardNewPassword"><span className="label-content"><Icon name="lock" />Новый пароль</span></label>
-            <input id="guardNewPassword" type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={8} required />
-            <button className="button quiet icon-button" disabled={busy}><Icon name="key-round" />Обновить пароль</button>
-          </form>
+          <div className="guard-toolbar">
+            <div className="guard-tabs" role="tablist" aria-label="Разделы SOLYX Guard">
+              <button type="button" role="tab" aria-selected={guardSection === "overview"} className={guardSection === "overview" ? "guard-tab active" : "guard-tab"} onClick={() => setGuardSection("overview")}><Icon name="layout-dashboard" />Обзор</button>
+              <button type="button" role="tab" aria-selected={guardSection === "authenticator"} className={guardSection === "authenticator" ? "guard-tab active" : "guard-tab"} onClick={() => setGuardSection("authenticator")}><Icon name="shield-check" />Аутентификатор</button>
+              <button type="button" role="tab" aria-selected={guardSection === "password"} className={guardSection === "password" ? "guard-tab active" : "guard-tab"} onClick={() => setGuardSection("password")}><Icon name="key-round" />Пароль</button>
+            </div>
+          </div>
+          {guardSection === "overview" && <>
+            <div className="guard-overview-grid">
+              <article className="guard-overview-card">
+                <span className="guard-card-icon"><Icon name="user-round-check" /></span>
+                <div><small>СЕАНС</small><strong>Активен</strong><p>Ты вошёл в SOLYX Core.</p></div>
+                <span className="guard-card-state">Онлайн</span>
+              </article>
+              <article className="guard-overview-card">
+                <span className="guard-card-icon"><Icon name="mail" /></span>
+                <div><small>ЭЛЕКТРОННАЯ ПОЧТА</small><strong>{session.user.email_confirmed_at ? "Подтверждена" : "Ожидает подтверждения"}</strong><p>{session.user.email}</p></div>
+                <span className={session.user.email_confirmed_at ? "guard-card-state" : "guard-card-state pending"}>{session.user.email_confirmed_at ? "Готово" : "Нужно действие"}</span>
+              </article>
+              <article className="guard-overview-card">
+                <span className="guard-card-icon"><Icon name="shield" /></span>
+                <div><small>ДВУХФАКТОРНАЯ ЗАЩИТА</small><strong>{mfaFactors.some((factor) => factor.status === "verified") ? "Включена" : "Не настроена"}</strong><p>{mfaFactors.some((factor) => factor.status === "verified") ? "TOTP-аутентификатор подключён." : "Добавь приложение-аутентификатор."}</p></div>
+                <span className={mfaFactors.some((factor) => factor.status === "verified") ? "guard-card-state" : "guard-card-state pending"}>{mfaFactors.some((factor) => factor.status === "verified") ? "Защищено" : "Рекомендуется"}</span>
+              </article>
+            </div>
+            <div className="guard-next-step">
+              <div><p className="eyebrow">РЕКОМЕНДАЦИЯ</p><h3>Усиль защиту аккаунта</h3><p>Подключи приложение-аутентификатор, чтобы подтверждать вход одноразовым кодом.</p></div>
+              <button className="button primary" type="button" onClick={() => setGuardSection("authenticator")}>Настроить <Icon name="arrow-right" /></button>
+            </div>
+          </>}
+          {guardSection === "authenticator" && <div className="guard-subpage">
+            <div className="guard-subpage-heading"><div><p className="eyebrow">TWO-FACTOR AUTHENTICATION</p><h3>Приложение-аутентификатор</h3><p className="hint">Используй Google Authenticator или другое приложение с поддержкой TOTP.</p></div><span className={mfaFactors.some((factor) => factor.status === "verified") ? "guard-card-state" : "guard-card-state pending"}>{mfaFactors.some((factor) => factor.status === "verified") ? "Подключено" : "Не подключено"}</span></div>
+            {mfaFactors.map((factor) => <div className="factor-row" key={factor.id}>
+              <span><Icon name="key-round" />{factor.friendly_name || "Аутентификатор"} · {factor.status === "verified" ? "Подтверждён" : "Не подтверждён"}</span>
+              <button className="button quiet" type="button" disabled={busy} onClick={() => removeMfaFactor(factor.id)}>Отключить</button>
+            </div>)}
+            {mfaSetup ? <form className="mfa-setup" onSubmit={confirmMfaSetup}>
+              <h3>Подключение аутентификатора</h3>
+              <p className="hint">Отсканируй QR-код в приложении-аутентификаторе. Если сканирование недоступно, введи секрет вручную.</p>
+              <img className="mfa-qr" src={mfaSetup.qrCode} alt="QR-код для настройки двухфакторной защиты" />
+              <label>Секретный ключ</label>
+              <code className="mfa-secret">{mfaSetup.secret}</code>
+              <label htmlFor="mfaCode">Одноразовый код</label>
+              <input id="mfaCode" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={mfaCode} onChange={(event) => setMfaCode(event.target.value.replace(/\D/g, ""))} required />
+              <button className="button primary" disabled={busy || mfaCode.length < 6}>Подтвердить и включить</button>
+              <button className="button quiet" type="button" onClick={() => { setMfaSetup(null); setMfaCode(""); }}>Отмена</button>
+            </form> : <div className="guard-action-panel">
+              <div><strong>{mfaFactors.some((factor) => factor.status === "verified") ? "Аутентификатор уже подключён" : "Добавить аутентификатор"}</strong><p>{mfaFactors.some((factor) => factor.status === "verified") ? "Двухфакторная защита настроена для этого аккаунта." : "При следующей настройке отсканируй QR-код и подтверди подключение кодом."}</p></div>
+              <button className="button primary" type="button" onClick={beginMfaSetup} disabled={busy || mfaFactors.some((factor) => factor.status === "verified")}><Icon name="shield-check" />Добавить</button>
+            </div>}
+            <p className="hint">Не передавай QR-код, секретный ключ или одноразовые коды другим людям.</p>
+          </div>}
+          {guardSection === "password" && <div className="guard-subpage guard-password-page">
+            <div className="guard-subpage-heading"><div><p className="eyebrow">ACCOUNT CREDENTIALS</p><h3>Пароль аккаунта</h3><p className="hint">Установи новый пароль для входа в SOLYX.</p></div><span className="guard-card-icon"><Icon name="lock" /></span></div>
+            <form className="form guard-password-form" onSubmit={updatePassword}>
+              <label htmlFor="guardNewPassword"><span className="label-content"><Icon name="lock" />Новый пароль</span></label>
+              <input id="guardNewPassword" type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={8} required />
+              <p className="hint">Минимум 8 символов. Не используй пароль от других сайтов.</p>
+              <button className="button primary icon-button" disabled={busy}><Icon name="key-round" />Обновить пароль</button>
+            </form>
+          </div>}
         </section>}
 
         {activeTab === "workshop" && <section className="workshop-page" id="workshop">
