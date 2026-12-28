@@ -393,7 +393,9 @@ export default function App() {
       } else if (eventError.code !== "23505") {
         throw eventError;
       }
-      const link = document.createElement("a");\n      link.href = data.signedUrl;\n      link.target = "_blank";
+      const link = document.createElement("a");
+      link.href = data.signedUrl;
+      link.target = "_blank";
       link.rel = "noopener noreferrer";
       link.click();
     } catch (caught) {
