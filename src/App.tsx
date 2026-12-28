@@ -499,8 +499,8 @@ export default function App() {
           setError("Имя должно содержать от 1 до 48 символов.");
           return;
         }
-        if (password.length < 8) {
-          setError("Пароль должен содержать минимум 8 символов.");
+        if (password.length < 12) {
+          setError("Пароль должен содержать минимум 12 символов.");
           return;
         }
         const { data, error: authError } = await supabase.auth.signUp({
@@ -703,8 +703,8 @@ export default function App() {
   async function updatePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) return;
-    if (newPassword.length < 8) {
-      setError("Новый пароль должен содержать минимум 8 символов.");
+    if (newPassword.length < 12) {
+      setError("Новый пароль должен содержать минимум 12 символов.");
       return;
     }
     setBusy(true);
@@ -958,7 +958,7 @@ export default function App() {
             <div className="guard-subpage-heading"><div><p className="eyebrow">ACCOUNT CREDENTIALS</p><h3>Пароль аккаунта</h3><p className="hint">Установи новый пароль для входа в SOLYX.</p></div><span className="guard-card-icon"><Icon name="lock" /></span></div>
             <form className="form guard-password-form" onSubmit={updatePassword}>
               <label htmlFor="guardNewPassword"><span className="label-content"><Icon name="lock" />Новый пароль</span></label>
-              <input id="guardNewPassword" type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={8} required />
+              <input id="guardNewPassword" type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={12} required />
               <p className="hint">Минимум 8 символов. Не используй пароль от других сайтов.</p>
               <button className="button primary icon-button" disabled={busy}><Icon name="key-round" />Обновить пароль</button>
             </form>
@@ -1037,7 +1037,7 @@ export default function App() {
         {mode === "recovery" ? (
           <form className="form" onSubmit={updatePassword}>
             <label htmlFor="newPassword"><span className="label-content"><Icon name="lock" />Новый пароль</span></label>
-            <input id="newPassword" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={8} required />
+            <input id="newPassword" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={12} required />
             <button className="button primary icon-button" disabled={busy}><Icon name="key-round" />{busy ? "Сохраняю…" : "Обновить пароль"}</button>
           </form>
         ) : (
@@ -1050,7 +1050,7 @@ export default function App() {
             <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             {mode !== "forgot" && <>
               <label htmlFor="password"><span className="label-content"><Icon name="lock" />Пароль</span></label>
-              <input id="password" type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} minLength={mode === "signup" ? 8 : undefined} required />
+              <input id="password" type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} minLength={mode === "signup" ? 12 : undefined} required />
             </>}
             <button className="button primary icon-button" disabled={busy}><Icon name={mode === "signup" ? "user-plus" : mode === "forgot" ? "send" : "log-in"} />{busy ? "Подожди…" : mode === "signup" ? "Создать аккаунт" : mode === "forgot" ? "Отправить письмо" : "Войти"}</button>
           </form>
