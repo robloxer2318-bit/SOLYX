@@ -288,7 +288,7 @@ export default function App() {
     if (!supabase) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      const { data, error: enrollError } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: "SOLYX Guard" });
+      const { data, error: enrollError } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: "SOLYX" });
       if (enrollError) throw enrollError;
       const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: data.id });
       if (challengeError) throw challengeError;
