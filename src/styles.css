@@ -259,3 +259,65 @@ code { color: #d8c8ff; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+
+/* Consistent inline icon system */
+.ui-icon {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  vertical-align: middle;
+}
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+.label-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.label-content .ui-icon {
+  width: 15px;
+  height: 15px;
+  flex-basis: 15px;
+  color: #bca5f7;
+}
+.heading-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+}
+.heading-icon .ui-icon {
+  width: 24px;
+  height: 24px;
+  color: #c4a8ff;
+}
+.switch-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.switch-link .ui-icon {
+  width: 15px;
+  height: 15px;
+}
+.feature-title {
+  display: flex !important;
+  align-items: center;
+  gap: 13px !important;
+}
+.feature-title > .ui-icon {
+  width: 21px;
+  height: 21px;
+  flex-basis: 21px;
+  color: #c4a8ff;
+}
+.feature-title > span {
+  display: grid;
+  gap: 4px;
+}
