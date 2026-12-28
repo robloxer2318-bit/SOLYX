@@ -59,15 +59,9 @@ export default function App() {
   const [mfaCode, setMfaCode] = useState("");
   const [workshopTitle, setWorkshopTitle] = useState("Мой проект");
   const [workshopText, setWorkshopText] = useState("Создавай вместе с SOLYX");
-  const [workshopAccent, setWorkshopAccent] = useState("#a78bfa");
   const [workshopSection, setWorkshopSection] = useState<"discover" | "my" | "publish">("discover");
   const [workshopSearch, setWorkshopSearch] = useState("");
   const [workshopCategory, setWorkshopCategory] = useState("Все");
-  const workshopCategoryKey = ({ "Игры": "games", "Карты": "maps", "Моды": "mods", "Скины": "skins", "Инструменты": "tools" } as Record<string, string>)[workshopCategory] ?? "other";
-  const filteredWorkshopItems = workshopItems
-    .filter((item) => workshopCategory === "Все" || item.category === workshopCategoryKey)
-    .filter((item) => !workshopSearch.trim() || `${item.title} ${item.description} ${item.package_name}`.toLowerCase().includes(workshopSearch.trim().toLowerCase()))
-    .sort((a, b) => workshopSort === "Новое" ? Date.parse(b.created_at) - Date.parse(a.created_at) : b.downloads - a.downloads || Date.parse(b.created_at) - Date.parse(a.created_at));
 
   const [workshopSort, setWorkshopSort] = useState<"Популярное" | "Новое">("Популярное");
   const [workshopItems, setWorkshopItems] = useState<WorkshopItem[]>([]);
@@ -76,6 +70,11 @@ export default function App() {
   const [workshopLoading, setWorkshopLoading] = useState(false);
   const [workshopUploading, setWorkshopUploading] = useState(false);
   const [activeTab, setActiveTab] = useState<"account" | "guard" | "workshop">("account");
+  const workshopCategoryKey = ({ "Игры": "games", "Карты": "maps", "Моды": "mods", "Скины": "skins", "Инструменты": "tools" } as Record<string, string>)[workshopCategory] ?? "other";
+  const filteredWorkshopItems = workshopItems
+    .filter((item) => workshopCategory === "Все" || item.category === workshopCategoryKey)
+    .filter((item) => !workshopSearch.trim() || `${item.title} ${item.description} ${item.package_name}`.toLowerCase().includes(workshopSearch.trim().toLowerCase()))
+    .sort((a, b) => workshopSort === "Новое" ? Date.parse(b.created_at) - Date.parse(a.created_at) : b.downloads - a.downloads || Date.parse(b.created_at) - Date.parse(a.created_at));
 
   useEffect(() => {
     if (!supabase) return;
@@ -418,25 +417,6 @@ export default function App() {
     }
   }
 
-  function downloadWorkshopCard() {
-    const canvas = document.createElement("canvas");
-    canvas.width = 1200; canvas.height = 675;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) { setError("Браузер не поддерживает создание изображения."); return; }
-    const gradient = ctx.createLinearGradient(0, 0, 1200, 675);
-    gradient.addColorStop(0, "#171126"); gradient.addColorStop(1, "#090812");
-    ctx.fillStyle = gradient; ctx.fillRect(0, 0, 1200, 675);
-    ctx.fillStyle = workshopAccent; ctx.globalAlpha = .22;
-    ctx.beginPath(); ctx.arc(1040, 80, 330, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
-    ctx.fillStyle = workshopAccent; ctx.font = "800 26px sans-serif"; ctx.fillText("SOLYX WORKSHOP", 86, 100);
-    ctx.fillStyle = "#f7f4ff"; ctx.font = "800 72px sans-serif";
-    wrapCanvasText(ctx, workshopTitle, 1020).slice(0, 2).forEach((line, i) => ctx.fillText(line, 86, 290 + i * 86));
-    ctx.fillStyle = "#c4bdd5"; ctx.font = "400 34px sans-serif";
-    wrapCanvasText(ctx, workshopText, 1020).slice(0, 3).forEach((line, i) => ctx.fillText(line, 86, 480 + i * 48));
-    ctx.fillStyle = workshopAccent; ctx.fillRect(86, 570, 120, 8);
-    const link = document.createElement("a");
-    link.download = "solyx-workshop-card.png"; link.href = canvas.toDataURL("image/png"); link.click();
-  }
 
   async function submitAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -959,19 +939,6 @@ export default function App() {
       <footer>Безопасная авторизация через Supabase Auth.</footer>
     </main>
   );
-}
-
-function wrapCanvasText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
-  const words = text.trim().split(/\s+/).filter(Boolean);
-  const lines: string[] = [];
-  let line = "";
-  for (const word of words) {
-    const next = line ? line + " " + word : word;
-    if (line && ctx.measureText(next).width > maxWidth) { lines.push(line); line = word; }
-    else line = next;
-  }
-  if (line) lines.push(line);
-  return lines;
 }
 
 function Icon({ name }: { name: string }) {
