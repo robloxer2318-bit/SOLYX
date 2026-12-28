@@ -20,10 +20,15 @@ Current web client modules on `main`:
 The TOTP workflow requires Supabase Auth MFA/TOTP support to be available for the project. Users should store their authenticator recovery material safely. The application does not collect or transmit the TOTP secret to a SOLYX-owned service; Supabase Auth handles factor enrollment and verification.
 
 ## Workshop
-- Browser-based project-card composer.
-- Editable title, description, and accent color.
-- Live preview.
-- PNG export at 1200×675; rendering is local in the browser.
+- Steam-inspired Workshop hub with separate Overview, My Works, and Upload sections.
+- Community catalog with search, category filters, and Popular/New sorting.
+- Creator uploads for ZIP projects (up to 100 MiB) and optional PNG/JPEG/WebP covers (up to 5 MiB).
+- Private Supabase Storage bucket with signed download links.
+- Owner-scoped row and Storage policies; users can remove only their own publications.
+- Unique-download counting through an RLS-protected event table and a private trigger.
+- Security contract checks in `supabase/tests/workshop_security_contracts.sql`.
+
+The catalog and upload path are implemented against the connected Supabase project. Ratings, comments, subscriptions/favorites, creator moderation queues, and realtime catalog updates are not implemented yet.
 
 ## Not included in this web build
 - Native desktop launcher or auto-updater.
