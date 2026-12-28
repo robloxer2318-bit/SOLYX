@@ -28,6 +28,8 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --no-audit --no-fund
+      - name: Audit dependency vulnerabilities
+        run: npm audit --audit-level=high
       - run: npm run typecheck
       - run: npm run build
       - name: Upload web build
