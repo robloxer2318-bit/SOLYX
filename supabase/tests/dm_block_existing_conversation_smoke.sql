@@ -47,7 +47,7 @@ BEGIN
   PERFORM set_config('request.jwt.claim.sub', blocker_id::text, true);
   PERFORM set_config(
     'request.jwt.claims',
-    json_build_object('sub', blocker_id, 'role', 'authenticated')::text,
+    json_build_object('sub', blocker_id, 'role', 'authenticated', 'aal', 'aal2')::text,
     true
   );
   PERFORM set_config('solyx.smoke.blocked_user', blocked_id::text, true);
