@@ -44,6 +44,7 @@ export default function App() {
   const [workshopTitle, setWorkshopTitle] = useState("Мой проект");
   const [workshopText, setWorkshopText] = useState("Создавай вместе с SOLYX");
   const [workshopAccent, setWorkshopAccent] = useState("#a78bfa");
+  const [activeTab, setActiveTab] = useState<"account" | "guard" | "workshop">("account");
 
   useEffect(() => {
     if (!supabase) return;
@@ -525,12 +526,8 @@ export default function App() {
 
   if (session?.user && mode !== "recovery") {
     return (
-      <main className="shell">
-        <header className="topbar">
-          <a className="wordmark" href="/"> <span className="brand-mark small">S</span> SOLYX</a>
-          <button className="button quiet icon-button" onClick={signOut} disabled={busy}><Icon name="logout" />Выйти</button>
-        </header>
-        <section className="panel account-panel">
+      <main className="shell dashboard-shell"><div className="app-layout"><aside className="app-sidebar"><a className="wordmark sidebar-brand" href="/"><span className="brand-mark small">S</span><span>SOLYX</span></a><p className="sidebar-caption">БИБЛИОТЕКА</p><nav className="app-nav" aria-label="Разделы SOLYX"><button className={activeTab === "account" ? "nav-item active" : "nav-item"} onClick={() => setActiveTab("account")}><Icon name="user-round" />Account</button><button className={activeTab === "guard" ? "nav-item active" : "nav-item"} onClick={() => setActiveTab("guard")}><Icon name="shield-check" />Guard</button><button className={activeTab === "workshop" ? "nav-item active" : "nav-item"} onClick={() => setActiveTab("workshop")}><Icon name="blocks" />Workshop</button></nav><div className="sidebar-bottom"><div className="sidebar-user"><div className="avatar">{profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : (profile?.display_name || session.user.email || "S").slice(0, 1).toUpperCase()}</div><span><strong>{profile?.display_name || "SOLYX User"}</strong><small>Аккаунт SOLYX</small></span></div><button className="button quiet icon-button sidebar-logout" onClick={signOut} disabled={busy}><Icon name="logout" />Выйти</button></div></aside><div className="app-main"><header className="topbar"><div><p className="eyebrow">SOLYX ECOSYSTEM</p><h1 className="page-heading">{activeTab === "account" ? "Account" : activeTab === "guard" ? "Guard" : "Workshop"}</h1></div><span className="topbar-status"><i />Система активна</span></header>
+        {activeTab === "account" && <section className="panel account-panel">
           <p className="eyebrow">ЕДИНЫЙ АККАУНТ</p>
           <h1>Твой SOLYX</h1>
           <p className="muted">Сессия активна. Профиль связан с SOLYX Core.</p>
@@ -641,20 +638,7 @@ export default function App() {
             </section>
           )}
           <div className="divider" />
-          <div className="feature-row">
-            <div className="feature-title"><Icon name="user-round" /><span><strong>Account</strong><span>Аккаунт и профиль</span></span></div>
-            <span className="tag ready">Подключён</span>
-          </div>
-          <div className="feature-row">
-            <a className="feature-title feature-link" href="#guard"><Icon name="shield-check" /><span><strong>Guard</strong><span>Защита и двухфакторный вход</span></span></a>
-            <span className="tag ready">Доступен</span>
-          </div>
-          <div className="feature-row">
-            <a className="feature-title feature-link" href="#workshop"><Icon name="blocks" /><span><strong>Workshop</strong><span>Создание карточек проектов</span></span></a>
-            <span className="tag ready">Доступен</span>
-          </div>
-        </section>
-        <section className="panel module-panel" id="guard">
+        {activeTab === "guard" && <section className="panel module-panel" id="guard">
           <p className="eyebrow">SOLYX GUARD</p>
           <h2 className="heading-icon"><Icon name="shield-check" />Защита аккаунта</h2>
           <p className="muted">Управляй дополнительной защитой входа. Секреты аутентификатора остаются у тебя.</p>
@@ -685,9 +669,9 @@ export default function App() {
             <input id="guardNewPassword" type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={8} required />
             <button className="button quiet icon-button" disabled={busy}><Icon name="key-round" />Обновить пароль</button>
           </form>
-        </section>
+        </section>}
 
-        <section className="panel module-panel" id="workshop">
+        {activeTab === "workshop" && <section className="panel module-panel" id="workshop">
           <p className="eyebrow">SOLYX WORKSHOP</p>
           <h2 className="heading-icon"><Icon name="blocks" />Мастерская</h2>
           <p className="muted">Создай карточку проекта и экспортируй её в PNG. Генерация происходит прямо в браузере — аккаунт и сторонние сервисы не нужны.</p>
@@ -708,10 +692,10 @@ export default function App() {
               <i />
             </div>
           </div>
-        </section>
+        </section>}
 
         <Feedback error={error} notice={notice} />
-        <footer>© 2026–2027 SOLYX. Account, Guard и Workshop доступны в этой сборке.</footer>
+        <footer>© 2026–2027 SOLYX. Account, Guard и Workshop доступны в этой сборке.</footer></div></div>
       </main>
     );
   }
