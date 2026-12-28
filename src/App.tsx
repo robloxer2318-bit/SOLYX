@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 
@@ -439,7 +439,7 @@ export default function App() {
       <main className="shell">
         <header className="topbar">
           <a className="wordmark" href="/"> <span className="brand-mark small">S</span> SOLYX</a>
-          <button className="button quiet" onClick={signOut} disabled={busy}>Выйти</button>
+          <button className="button quiet icon-button" onClick={signOut} disabled={busy}><Icon name="logout" />Выйти</button>
         </header>
         <section className="panel account-panel">
           <p className="eyebrow">ЕДИНЫЙ АККАУНТ</p>
@@ -458,12 +458,12 @@ export default function App() {
             <span className="status-dot">Активен</span>
           </div>
           <form onSubmit={saveProfile} className="form">
-            <label htmlFor="displayName">Отображаемое имя</label>
+            <label htmlFor="displayName"><span className="label-content"><Icon name="user" />Отображаемое имя</span></label>
             <input id="displayName" value={displayName} onChange={(e) => setDisplayName(e.target.value)} maxLength={48} required />
-            <button className="button primary" disabled={busy}>Сохранить профиль</button>
+            <button className="button primary icon-button" disabled={busy}><Icon name="save" />Сохранить профиль</button>
           </form>
           <div className="avatar-upload">
-            <label htmlFor="avatarFile">Аватар профиля</label>
+            <label htmlFor="avatarFile"><span className="label-content"><Icon name="image" />Аватар профиля</span></label>
             <input
               id="avatarFile"
               type="file"
@@ -472,17 +472,17 @@ export default function App() {
             />
             <span className="hint">PNG, JPEG или WebP · до 5 МБ</span>
             <button className="button quiet" type="button" onClick={uploadAvatar} disabled={busy || !avatarFile}>
-              {busy ? "Загружаю…" : "Загрузить аватар"}
+              <Icon name="upload" />{busy ? "Загружаю…" : "Загрузить аватар"}
             </button>
           </div>
           {privacy && (
             <section className="privacy-panel">
               <div className="divider" />
               <p className="eyebrow">НАСТРОЙКИ АККАУНТА</p>
-              <h2>Приватность</h2>
+              <h2 className="heading-icon"><Icon name="shield" />Приватность</h2>
               <div className="privacy-grid">
                 <label>
-                  Кто может видеть присутствие
+                  <span className="label-content"><Icon name="eye" />Кто может видеть присутствие</span>
                   <select
                     value={privacy.presence_visibility}
                     onChange={(e) => setPrivacy({ ...privacy, presence_visibility: e.target.value as PrivacySettings["presence_visibility"] })}
@@ -516,7 +516,7 @@ export default function App() {
                   </div>
                 )}
                 <label>
-                  Кто может отправлять заявки
+                  <span className="label-content"><Icon name="users" />Кто может отправлять заявки</span>
                   <select
                     value={privacy.friend_request_visibility}
                     onChange={(e) => setPrivacy({ ...privacy, friend_request_visibility: e.target.value as PrivacySettings["friend_request_visibility"] })}
@@ -526,7 +526,7 @@ export default function App() {
                   </select>
                 </label>
                 <label>
-                  Кто может писать в личные сообщения
+                  <span className="label-content"><Icon name="message" />Кто может писать в личные сообщения</span>
                   <select
                     value={privacy.dm_visibility}
                     onChange={(e) => setPrivacy({ ...privacy, dm_visibility: e.target.value as PrivacySettings["dm_visibility"] })}
@@ -542,26 +542,26 @@ export default function App() {
                     checked={privacy.searchable}
                     onChange={(e) => setPrivacy({ ...privacy, searchable: e.target.checked })}
                   />
-                  Показывать мой профиль в поиске
+                  <span className="label-content"><Icon name="search" />Показывать мой профиль в поиске</span>
                 </label>
               </div>
               <button className="button primary" type="button" onClick={savePrivacy} disabled={busy}>
-                Сохранить приватность
+                <Icon name="save" />Сохранить приватность
               </button>
               <p className="hint">Ограничения проверяются сервером, а не только интерфейсом.</p>
             </section>
           )}
           <div className="divider" />
           <div className="feature-row">
-            <div><strong>Account</strong><span>Аккаунт и профиль</span></div>
+            <div className="feature-title"><Icon name="user-round" /><span><strong>Account</strong><span>Аккаунт и профиль</span></span></div>
             <span className="tag ready">Подключён</span>
           </div>
           <div className="feature-row">
-            <div><strong>Guard</strong><span>Защита аккаунта</span></div>
+            <div className="feature-title"><Icon name="shield-check" /><span><strong>Guard</strong><span>Защита аккаунта</span></span></div>
             <span className="tag planned">Запланирован</span>
           </div>
           <div className="feature-row">
-            <div><strong>Workshop</strong><span>Инструменты экосистемы</span></div>
+            <div className="feature-title"><Icon name="blocks" /><span><strong>Workshop</strong><span>Инструменты экосистемы</span></span></div>
             <span className="tag planned">Запланирован</span>
           </div>
         </section>
@@ -581,36 +581,61 @@ export default function App() {
 
         {mode === "recovery" ? (
           <form className="form" onSubmit={updatePassword}>
-            <label htmlFor="newPassword">Новый пароль</label>
+            <label htmlFor="newPassword"><span className="label-content"><Icon name="lock" />Новый пароль</span></label>
             <input id="newPassword" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={8} required />
-            <button className="button primary" disabled={busy}>{busy ? "Сохраняю…" : "Обновить пароль"}</button>
+            <button className="button primary icon-button" disabled={busy}><Icon name="key-round" />{busy ? "Сохраняю…" : "Обновить пароль"}</button>
           </form>
         ) : (
           <form className="form" onSubmit={submitAuth}>
             {mode === "signup" && <>
-              <label htmlFor="displayName">Имя в SOLYX</label>
+              <label htmlFor="displayName"><span className="label-content"><Icon name="user" />Имя в SOLYX</span></label>
               <input id="displayName" value={displayName} onChange={(e) => setDisplayName(e.target.value)} maxLength={48} required />
             </>}
-            <label htmlFor="email">Электронная почта</label>
+            <label htmlFor="email"><span className="label-content"><Icon name="mail" />Электронная почта</span></label>
             <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             {mode !== "forgot" && <>
-              <label htmlFor="password">Пароль</label>
+              <label htmlFor="password"><span className="label-content"><Icon name="lock" />Пароль</span></label>
               <input id="password" type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} minLength={mode === "signup" ? 8 : undefined} required />
             </>}
-            <button className="button primary" disabled={busy}>{busy ? "Подожди…" : mode === "signup" ? "Создать аккаунт" : mode === "forgot" ? "Отправить письмо" : "Войти"}</button>
+            <button className="button primary icon-button" disabled={busy}><Icon name={mode === "signup" ? "user-plus" : mode === "forgot" ? "send" : "log-in"} />{busy ? "Подожди…" : mode === "signup" ? "Создать аккаунт" : mode === "forgot" ? "Отправить письмо" : "Войти"}</button>
           </form>
         )}
 
         <Feedback error={error} notice={notice} />
         <div className="switches">
-          {mode !== "signin" && <button onClick={() => { setMode("signin"); setError(""); setNotice(""); }}>Войти</button>}
-          {mode !== "signup" && mode !== "recovery" && <button onClick={() => { setMode("signup"); setError(""); setNotice(""); }}>Создать аккаунт</button>}
-          {mode === "signin" && <button onClick={() => { setMode("forgot"); setError(""); setNotice(""); }}>Забыли пароль?</button>}
+          {mode !== "signin" && <button className="switch-link" onClick={() => { setMode("signin"); setError(""); setNotice(""); }}><Icon name="log-in" />Войти</button>}
+          {mode !== "signup" && mode !== "recovery" && <button className="switch-link" onClick={() => { setMode("signup"); setError(""); setNotice(""); }}><Icon name="user-plus" />Создать аккаунт</button>}
+          {mode === "signin" && <button className="switch-link" onClick={() => { setMode("forgot"); setError(""); setNotice(""); }}><Icon name="key-round" />Забыли пароль?</button>}
         </div>
       </section>
       <footer>Безопасная авторизация через Supabase Auth.</footer>
     </main>
   );
+}
+
+function Icon({ name }: { name: string }) {
+  const paths: Record<string, ReactNode> = {
+    user: <><path d="M20 21a8 8 0 0 0-16 0" /><circle cx="12" cy="8" r="4" /></>,
+    "user-round": <><circle cx="12" cy="8" r="4" /><path d="M5 21a7 7 0 0 1 14 0" /></>,
+    "user-plus": <><path d="M15 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M19 8v6m-3-3h6" /></>,
+    mail: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>,
+    lock: <><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 1 1 8 0v3" /></>,
+    "key-round": <><circle cx="8" cy="15" r="5" /><path d="m12 11 8-8m-3 3 3 3m-6 0 3 3" /></>,
+    save: <><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z" /><path d="M17 21v-8H7v8M7 3v5h8" /></>,
+    image: <><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="m21 15-5-5L5 21" /></>,
+    upload: <><path d="M12 16V4m-4 4 4-4 4 4" /><path d="M20 16.5V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.5" /></>,
+    shield: <><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" /><path d="m9 12 2 2 4-4" /></>,
+    "shield-check": <><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" /><path d="m9 12 2 2 4-4" /></>,
+    eye: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>,
+    users: <><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="10" cy="7" r="4" /><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></>,
+    message: <><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z" /></>,
+    search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
+    blocks: <><rect x="3" y="3" width="8" height="8" rx="2" /><rect x="13" y="3" width="8" height="5" rx="2" /><rect x="13" y="10" width="8" height="11" rx="2" /><rect x="3" y="13" width="8" height="8" rx="2" /></>,
+    logout: <><path d="M10 17l5-5-5-5m5 5H3" /><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" /></>,
+    "log-in": <><path d="M10 17l5-5-5-5m5 5H3" /><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" /></>,
+    send: <><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></>
+  };
+  return <svg className="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name] ?? <circle cx="12" cy="12" r="8" />}</svg>;
 }
 
 function Feedback({ error, notice }: { error: string; notice: string }) {
