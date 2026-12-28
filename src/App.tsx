@@ -959,7 +959,7 @@ export default function App() {
             <form className="form guard-password-form" onSubmit={updatePassword}>
               <label htmlFor="guardNewPassword"><span className="label-content"><Icon name="lock" />Новый пароль</span></label>
               <input id="guardNewPassword" type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={12} required />
-              <p className="hint">Минимум 8 символов. Не используй пароль от других сайтов.</p>
+              <p className="hint">Минимум 12 символов. Не используй пароль от других сайтов.</p>
               <button className="button primary icon-button" disabled={busy}><Icon name="key-round" />Обновить пароль</button>
             </form>
           </div>}
