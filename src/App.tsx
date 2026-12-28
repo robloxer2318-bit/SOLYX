@@ -22,6 +22,22 @@ type Friend = {
   display_name: string;
 };
 
+type WorkshopItem = {
+  id: string;
+  user_id: string;
+  title: string;
+  description: string;
+  category: "games" | "maps" | "mods" | "skins" | "tools" | "other";
+  package_path: string;
+  package_name: string;
+  package_size: number;
+  package_mime: string;
+  cover_path: string | null;
+  downloads: number;
+  created_at: string;
+  cover_url?: string | null;
+};
+
 type Mode = "signin" | "signup" | "forgot" | "recovery";
 
 export default function App() {
@@ -47,7 +63,18 @@ export default function App() {
   const [workshopSection, setWorkshopSection] = useState<"discover" | "my" | "publish">("discover");
   const [workshopSearch, setWorkshopSearch] = useState("");
   const [workshopCategory, setWorkshopCategory] = useState("Все");
+  const workshopCategoryKey = ({ "Игры": "games", "Карты": "maps", "Моды": "mods", "Скины": "skins", "Инструменты": "tools" } as Record<string, string>)[workshopCategory] ?? "other";
+  const filteredWorkshopItems = workshopItems
+    .filter((item) => workshopCategory === "Все" || item.category === workshopCategoryKey)
+    .filter((item) => !workshopSearch.trim() || `${item.title} ${item.description} ${item.package_name}`.toLowerCase().includes(workshopSearch.trim().toLowerCase()))
+    .sort((a, b) => workshopSort === "Новое" ? Date.parse(b.created_at) - Date.parse(a.created_at) : b.downloads - a.downloads || Date.parse(b.created_at) - Date.parse(a.created_at));
+
   const [workshopSort, setWorkshopSort] = useState<"Популярное" | "Новое">("Популярное");
+  const [workshopItems, setWorkshopItems] = useState<WorkshopItem[]>([]);
+  const [workshopPackageFile, setWorkshopPackageFile] = useState<File | null>(null);
+  const [workshopCoverFile, setWorkshopCoverFile] = useState<File | null>(null);
+  const [workshopLoading, setWorkshopLoading] = useState(false);
+  const [workshopUploading, setWorkshopUploading] = useState(false);
   const [activeTab, setActiveTab] = useState<"account" | "guard" | "workshop">("account");
 
   useEffect(() => {
@@ -234,6 +261,151 @@ export default function App() {
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Не удалось отключить метод защиты.");
     } finally { setBusy(false); }
+  }
+
+  async function loadWorkshopItems() {
+    if (!supabase) return;
+    setWorkshopLoading(true);
+    try {
+      const { data, error: listError } = await supabase
+        .from("workshop_items")
+        .select("id,user_id,title,description,category,package_path,package_name,package_size,package_mime,cover_path,downloads,created_at")
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (listError) throw listError;
+      const items = (data ?? []) as WorkshopItem[];
+      const withCovers = await Promise.all(items.map(async (item) => {
+        if (!item.cover_path) return { ...item, cover_url: null };
+        const { data: signed } = await supabase!.storage.from("solyx-workshop").createSignedUrl(item.cover_path, 3600);
+        return { ...item, cover_url: signed?.signedUrl ?? null };
+      }));
+      setWorkshopItems(withCovers);
+    } catch (caught) {
+      setError("Не удалось загрузить каталог Workshop: " + (caught instanceof Error ? caught.message : "ошибка сети."));
+    } finally {
+      setWorkshopLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!session?.user?.id || !supabase) {
+      setWorkshopItems([]);
+      return;
+    }
+    void loadWorkshopItems();
+  }, [session?.user?.id]);
+
+  async function publishWorkshopItem(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || !session?.user) return;
+    const title = workshopTitle.trim();
+    const description = workshopText.trim();
+    if (title.length < 3 || title.length > 64) {
+      setError("Название должно содержать от 3 до 64 символов.");
+      return;
+    }
+    if (description.length > 1200) {
+      setError("Описание слишком длинное.");
+      return;
+    }
+    if (!workshopPackageFile) {
+      setError("Выбери ZIP-файл проекта.");
+      return;
+    }
+    const lowerName = workshopPackageFile.name.toLowerCase();
+    if (!lowerName.endsWith(".zip") || workshopPackageFile.size < 1 || workshopPackageFile.size > 100 * 1024 * 1024) {
+      setError("Поддерживается ZIP-файл размером до 100 МБ.");
+      return;
+    }
+    if (workshopCoverFile && (!["image/png", "image/jpeg", "image/webp"].includes(workshopCoverFile.type) || workshopCoverFile.size > 5 * 1024 * 1024)) {
+      setError("Обложка должна быть PNG, JPEG или WebP размером до 5 МБ.");
+      return;
+    }
+
+    setWorkshopUploading(true);
+    setError("");
+    setNotice("");
+    const itemId = crypto.randomUUID();
+    const packagePath = `${session.user.id}/${itemId}/package.zip`;
+    const coverPath = workshopCoverFile ? `${session.user.id}/${itemId}/cover.${workshopCoverFile.type === "image/png" ? "png" : workshopCoverFile.type === "image/webp" ? "webp" : "jpg"}` : null;
+    let rowCreated = false;
+    try {
+      const { error: insertError } = await supabase.from("workshop_items").insert({
+        id: itemId,
+        user_id: session.user.id,
+        title,
+        description,
+        category: workshopCategoryKey,
+        package_path: packagePath,
+        package_name: workshopPackageFile.name.slice(0, 180),
+        package_size: workshopPackageFile.size,
+        package_mime: "application/zip",
+        cover_path: null,
+      });
+      if (insertError) throw insertError;
+      rowCreated = true;
+
+      const { error: packageError } = await supabase.storage.from("solyx-workshop").upload(packagePath, workshopPackageFile, {
+        contentType: "application/zip",
+        upsert: false,
+      });
+      if (packageError) throw packageError;
+
+      if (workshopCoverFile && coverPath) {
+        const { error: coverError } = await supabase.storage.from("solyx-workshop").upload(coverPath, workshopCoverFile, {
+          contentType: workshopCoverFile.type,
+          upsert: false,
+        });
+        if (coverError) throw coverError;
+        const { error: coverSaveError } = await supabase.from("workshop_items").update({ cover_path: coverPath }).eq("id", itemId);
+        if (coverSaveError) throw coverSaveError;
+      }
+
+      setWorkshopPackageFile(null);
+      setWorkshopCoverFile(null);
+      setWorkshopTitle("Мой проект");
+      setWorkshopText("Создавай вместе с SOLYX");
+      await loadWorkshopItems();
+      setWorkshopSection("my");
+      setNotice("Публикация добавлена в SOLYX Workshop.");
+    } catch (caught) {
+      if (rowCreated) {
+        await supabase.from("workshop_items").delete().eq("id", itemId);
+        await supabase.storage.from("solyx-workshop").remove([packagePath, ...(coverPath ? [coverPath] : [])]);
+      }
+      setError("Не удалось опубликовать работу: " + (caught instanceof Error ? caught.message : "ошибка загрузки."));
+    } finally {
+      setWorkshopUploading(false);
+    }
+  }
+
+  async function downloadWorkshopItem(item: WorkshopItem) {
+    if (!supabase) return;
+    try {
+      const { data, error: signedError } = await supabase.storage.from("solyx-workshop").createSignedUrl(item.package_path, 300, { download: item.package_name });
+      if (signedError) throw signedError;
+      const { data: count, error: countError } = await supabase.rpc("workshop_record_download", { p_item_id: item.id });
+      if (countError) throw countError;
+      setWorkshopItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, downloads: Number(count) } : entry));
+      window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+    } catch (caught) {
+      setError("Не удалось скачать публикацию: " + (caught instanceof Error ? caught.message : "ошибка доступа."));
+    }
+  }
+
+  async function deleteWorkshopItem(item: WorkshopItem) {
+    if (!supabase || !window.confirm(`Удалить «${item.title}» из Workshop? Это действие нельзя отменить.`)) return;
+    try {
+      const paths = [item.package_path, ...(item.cover_path ? [item.cover_path] : [])];
+      const { error: removeError } = await supabase.storage.from("solyx-workshop").remove(paths);
+      if (removeError) throw removeError;
+      const { error: rowError } = await supabase.from("workshop_items").delete().eq("id", item.id);
+      if (rowError) throw rowError;
+      setWorkshopItems((current) => current.filter((entry) => entry.id !== item.id));
+      setNotice("Публикация удалена.");
+    } catch (caught) {
+      setError("Не удалось удалить публикацию: " + (caught instanceof Error ? caught.message : "ошибка сети."));
+    }
   }
 
   function downloadWorkshopCard() {
@@ -702,27 +874,32 @@ export default function App() {
               </aside>
               <div className="workshop-discovery">
                 <div className="workshop-section-heading"><div><p className="eyebrow">ОТ СООБЩЕСТВА</p><h3>Популярное в мастерской</h3></div><select aria-label="Сортировка" value={workshopSort} onChange={(event) => setWorkshopSort(event.target.value as typeof workshopSort)}><option>Популярное</option><option>Новое</option></select></div>
-                <div className="workshop-empty">
+                {workshopLoading ? <div className="workshop-empty"><p>Загружаем каталог…</p></div> : filteredWorkshopItems.length === 0 ? <div className="workshop-empty">
                   <div className="empty-art"><Icon name="package-open" /></div>
-                  <h3>Мастерская готова принять первые работы</h3>
-                  <p>Здесь появятся публикации сообщества: модификации, карты, скины и инструменты. Сейчас каталог ещё пуст — мы не показываем выдуманные загрузки и рейтинги.</p>
-                  <button className="button primary icon-button" onClick={() => setWorkshopSection("publish")}><Icon name="upload-cloud" />Добавить первую работу</button>
-                </div>
+                  <h3>{workshopItems.length ? "Ничего не найдено" : "Пока нет опубликованных работ"}</h3>
+                  <p>{workshopItems.length ? "Измени поисковый запрос или категорию." : "Добавь первую публикацию — она появится здесь у остальных пользователей SOLYX."}</p>
+                  <button className="button primary icon-button" onClick={() => setWorkshopSection("publish")}><Icon name="upload-cloud" />Добавить работу</button>
+                </div> : <div className="workshop-item-grid">{filteredWorkshopItems.map((item) => <article className="workshop-item-card" key={item.id}>
+                  <div className="workshop-item-cover">{item.cover_url ? <img src={item.cover_url} alt="" /> : <div className="workshop-item-cover-placeholder"><Icon name="blocks" /></div>}<span>{({games:"Игра",maps:"Карта",mods:"Мод",skins:"Скин",tools:"Инструмент",other:"Другое"} as Record<string,string>)[item.category]}</span></div>
+                  <div className="workshop-item-info"><h4>{item.title}</h4><p>{item.description || "Без описания"}</p><div className="workshop-item-meta"><span><Icon name="download" />{item.downloads}</span><span>{(item.package_size / 1048576).toFixed(1)} МБ</span></div><div className="workshop-item-actions"><button className="button primary" onClick={() => downloadWorkshopItem(item)}><Icon name="download" />Скачать</button>{item.user_id === session.user.id && <button className="button quiet" onClick={() => deleteWorkshopItem(item)} aria-label="Удалить публикацию"><Icon name="trash-2" /></button>}</div></div>
+                </article>)}</div>}
               </div>
             </div>
           </>}
-          {workshopSection === "my" && <div className="workshop-empty personal-empty">
-            <div className="empty-art"><Icon name="folder-open" /></div><h3>Твои публикации появятся здесь</h3><p>Когда загрузка пользовательских работ будет подключена к серверному каталогу, здесь можно будет управлять своими публикациями.</p><button className="button primary" onClick={() => setWorkshopSection("publish")}>Подготовить работу</button>
+          {workshopSection === "my" && <div className="workshop-my-page">
+            <div className="workshop-section-heading"><div><p className="eyebrow">CREATOR LIBRARY</p><h3>Мои публикации</h3></div><button className="button primary" onClick={() => setWorkshopSection("publish")}><Icon name="plus" />Добавить</button></div>
+            {workshopLoading ? <div className="workshop-empty">Загружаем…</div> : workshopItems.filter((item) => item.user_id === session.user.id).length === 0 ? <div className="workshop-empty personal-empty"><div className="empty-art"><Icon name="folder-open" /></div><h3>Здесь пока пусто</h3><p>Загруженные тобой работы будут отображаться в этой библиотеке.</p><button className="button primary" onClick={() => setWorkshopSection("publish")}>Опубликовать первую работу</button></div> : <div className="workshop-item-grid">{workshopItems.filter((item) => item.user_id === session.user.id).map((item) => <article className="workshop-item-card" key={item.id}><div className="workshop-item-cover">{item.cover_url ? <img src={item.cover_url} alt="" /> : <div className="workshop-item-cover-placeholder"><Icon name="blocks" /></div>}</div><div className="workshop-item-info"><h4>{item.title}</h4><p>{item.description || "Без описания"}</p><div className="workshop-item-meta"><span><Icon name="download" />{item.downloads}</span><span>{new Date(item.created_at).toLocaleDateString("ru-RU")}</span></div><div className="workshop-item-actions"><button className="button primary" onClick={() => downloadWorkshopItem(item)}><Icon name="download" />Скачать</button><button className="button quiet" onClick={() => deleteWorkshopItem(item)}><Icon name="trash-2" />Удалить</button></div></div></article>)}</div>}
           </div>}
           {workshopSection === "publish" && <div className="workshop-publish-layout">
-            <div className="workshop-publish-copy"><p className="eyebrow">CREATOR STUDIO</p><h3>Подготовь публикацию</h3><p>Сейчас доступен редактор обложки. Публикация файлов и синхронизация с сообществом ещё не подключены — этот экран не будет притворяться, что работа уже загружена.</p><div className="publish-status"><Icon name="info" /><span><strong>Локальный редактор</strong><small>Можно создать и скачать обложку PNG.</small></span></div></div>
-            <div className="workshop-editor">
-              <label htmlFor="workshopTitle">Название работы</label><input id="workshopTitle" value={workshopTitle} maxLength={48} onChange={(event) => setWorkshopTitle(event.target.value)} placeholder="Название проекта" />
-              <label htmlFor="workshopText">Описание</label><textarea id="workshopText" rows={3} maxLength={140} value={workshopText} onChange={(event) => setWorkshopText(event.target.value)} />
-              <label htmlFor="workshopAccent">Цвет обложки</label><input className="color-input" id="workshopAccent" type="color" value={workshopAccent} onChange={(event) => setWorkshopAccent(event.target.value)} />
-              <div className="workshop-preview" style={{ "--workshop-accent": workshopAccent } as React.CSSProperties}><span>SOLYX WORKSHOP</span><strong>{workshopTitle || "Название проекта"}</strong><p>{workshopText || "Описание проекта появится здесь."}</p><i /></div>
-              <button className="button primary icon-button" type="button" onClick={downloadWorkshopCard}><Icon name="download" />Скачать обложку PNG</button>
-            </div>
+            <div className="workshop-publish-copy"><p className="eyebrow">CREATOR STUDIO</p><h3>Опубликовать проект</h3><p>Добавь ZIP-архив проекта и описание. Публикация появится в общем каталоге SOLYX Workshop.</p><div className="publish-status"><Icon name="shield-check" /><span><strong>Загрузка в SOLYX Core</strong><small>Файлы хранятся в закрытом Storage. Доступ выдаётся через временные ссылки.</small></span></div><div className="publish-status"><Icon name="info" /><span><strong>Ограничения</strong><small>ZIP до 100 МБ. Обложка PNG, JPEG или WebP до 5 МБ.</small></span></div></div>
+            <form className="workshop-editor" onSubmit={publishWorkshopItem}>
+              <label htmlFor="workshopTitle">Название работы</label><input id="workshopTitle" value={workshopTitle} maxLength={64} onChange={(event) => setWorkshopTitle(event.target.value)} placeholder="Название проекта" required minLength={3} />
+              <label htmlFor="workshopText">Описание</label><textarea id="workshopText" rows={4} maxLength={1200} value={workshopText} onChange={(event) => setWorkshopText(event.target.value)} placeholder="Расскажи, что делает твоя работа…" />
+              <label htmlFor="workshopCategory">Категория</label><select id="workshopCategory" value={workshopCategory} onChange={(event) => setWorkshopCategory(event.target.value)}><option>Игры</option><option>Карты</option><option>Моды</option><option>Скины</option><option>Инструменты</option><option>Все</option></select>
+              <label htmlFor="workshopPackage">Файл проекта (.zip)</label><input id="workshopPackage" type="file" accept=".zip,application/zip" onChange={(event) => setWorkshopPackageFile(event.target.files?.[0] ?? null)} required /><span className="hint">{workshopPackageFile ? `${workshopPackageFile.name} · ${(workshopPackageFile.size / 1048576).toFixed(1)} МБ` : "ZIP-архив до 100 МБ"}</span>
+              <label htmlFor="workshopCover">Обложка (необязательно)</label><input id="workshopCover" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => setWorkshopCoverFile(event.target.files?.[0] ?? null)} /><span className="hint">{workshopCoverFile ? workshopCoverFile.name : "PNG, JPEG или WebP · до 5 МБ"}</span>
+              <button className="button primary icon-button" type="submit" disabled={workshopUploading}><Icon name="upload-cloud" />{workshopUploading ? "Загружаю…" : "Опубликовать в Workshop"}</button>
+            </form>
           </div>}
         </section>}
 
