@@ -44,6 +44,10 @@ export default function App() {
   const [workshopTitle, setWorkshopTitle] = useState("Мой проект");
   const [workshopText, setWorkshopText] = useState("Создавай вместе с SOLYX");
   const [workshopAccent, setWorkshopAccent] = useState("#a78bfa");
+  const [workshopSection, setWorkshopSection] = useState<"discover" | "my" | "publish">("discover");
+  const [workshopSearch, setWorkshopSearch] = useState("");
+  const [workshopCategory, setWorkshopCategory] = useState("Все");
+  const [workshopSort, setWorkshopSort] = useState<"Популярное" | "Новое">("Популярное");
   const [activeTab, setActiveTab] = useState<"account" | "guard" | "workshop">("account");
 
   useEffect(() => {
@@ -672,27 +676,54 @@ export default function App() {
           </form>
         </section>}
 
-        {activeTab === "workshop" && <section className="panel module-panel" id="workshop">
-          <p className="eyebrow">SOLYX WORKSHOP</p>
-          <h2 className="heading-icon"><Icon name="blocks" />Мастерская</h2>
-          <p className="muted">Создай карточку проекта и экспортируй её в PNG. Генерация происходит прямо в браузере — аккаунт и сторонние сервисы не нужны.</p>
-          <div className="workshop-grid">
-            <div className="form">
-              <label htmlFor="workshopTitle">Заголовок</label>
-              <input id="workshopTitle" value={workshopTitle} maxLength={48} onChange={(event) => setWorkshopTitle(event.target.value)} />
-              <label htmlFor="workshopText">Описание</label>
-              <textarea id="workshopText" rows={4} maxLength={140} value={workshopText} onChange={(event) => setWorkshopText(event.target.value)} />
-              <label htmlFor="workshopAccent">Акцентный цвет</label>
-              <input className="color-input" id="workshopAccent" type="color" value={workshopAccent} onChange={(event) => setWorkshopAccent(event.target.value)} />
-              <button className="button primary icon-button" type="button" onClick={downloadWorkshopCard}><Icon name="download" />Экспортировать PNG</button>
+        {activeTab === "workshop" && <section className="workshop-page" id="workshop">
+          <div className="workshop-hero">
+            <div className="workshop-hero-copy">
+              <p className="eyebrow">SOLYX COMMUNITY</p>
+              <h2>Мастерская</h2>
+              <p>Находи пользовательские проекты, делись своими работами и собирай коллекцию.</p>
+              <button className="button primary icon-button" type="button" onClick={() => setWorkshopSection("publish")}><Icon name="upload-cloud" />Опубликовать работу</button>
             </div>
-            <div className="workshop-preview" style={{ "--workshop-accent": workshopAccent } as React.CSSProperties}>
-              <span>SOLYX WORKSHOP</span>
-              <strong>{workshopTitle || "Название проекта"}</strong>
-              <p>{workshopText || "Описание проекта появится здесь."}</p>
-              <i />
-            </div>
+            <div className="workshop-hero-art"><div className="hero-art-orbit orbit-one" /><div className="hero-art-orbit orbit-two" /><div className="hero-art-tile"><Icon name="blocks" /></div><span>CREATE · SHARE · PLAY</span></div>
           </div>
+          <div className="workshop-toolbar">
+            <div className="workshop-tabs" role="tablist" aria-label="Разделы мастерской">
+              <button className={workshopSection === "discover" ? "workshop-tab active" : "workshop-tab"} onClick={() => setWorkshopSection("discover")}><Icon name="compass" />Обзор</button>
+              <button className={workshopSection === "my" ? "workshop-tab active" : "workshop-tab"} onClick={() => setWorkshopSection("my")}><Icon name="folder" />Мои работы</button>
+              <button className={workshopSection === "publish" ? "workshop-tab active" : "workshop-tab"} onClick={() => setWorkshopSection("publish")}><Icon name="plus-square" />Загрузить</button>
+            </div>
+            {workshopSection === "discover" && <div className="workshop-search"><Icon name="search" /><input aria-label="Поиск в мастерской" placeholder="Поиск по мастерской…" value={workshopSearch} onChange={(event) => setWorkshopSearch(event.target.value)} /></div>}
+          </div>
+          {workshopSection === "discover" && <>
+            <div className="workshop-discovery-layout">
+              <aside className="workshop-categories">
+                <p className="sidebar-caption">КАТЕГОРИИ</p>
+                {["Все", "Игры", "Карты", "Моды", "Скины", "Инструменты"].map((category) => <button key={category} className={workshopCategory === category ? "category-button active" : "category-button"} onClick={() => setWorkshopCategory(category)}>{category}</button>)}
+              </aside>
+              <div className="workshop-discovery">
+                <div className="workshop-section-heading"><div><p className="eyebrow">ОТ СООБЩЕСТВА</p><h3>Популярное в мастерской</h3></div><select aria-label="Сортировка" value={workshopSort} onChange={(event) => setWorkshopSort(event.target.value as typeof workshopSort)}><option>Популярное</option><option>Новое</option></select></div>
+                <div className="workshop-empty">
+                  <div className="empty-art"><Icon name="package-open" /></div>
+                  <h3>Мастерская готова принять первые работы</h3>
+                  <p>Здесь появятся публикации сообщества: модификации, карты, скины и инструменты. Сейчас каталог ещё пуст — мы не показываем выдуманные загрузки и рейтинги.</p>
+                  <button className="button primary icon-button" onClick={() => setWorkshopSection("publish")}><Icon name="upload-cloud" />Добавить первую работу</button>
+                </div>
+              </div>
+            </div>
+          </>}
+          {workshopSection === "my" && <div className="workshop-empty personal-empty">
+            <div className="empty-art"><Icon name="folder-open" /></div><h3>Твои публикации появятся здесь</h3><p>Когда загрузка пользовательских работ будет подключена к серверному каталогу, здесь можно будет управлять своими публикациями.</p><button className="button primary" onClick={() => setWorkshopSection("publish")}>Подготовить работу</button>
+          </div>}
+          {workshopSection === "publish" && <div className="workshop-publish-layout">
+            <div className="workshop-publish-copy"><p className="eyebrow">CREATOR STUDIO</p><h3>Подготовь публикацию</h3><p>Сейчас доступен редактор обложки. Публикация файлов и синхронизация с сообществом ещё не подключены — этот экран не будет притворяться, что работа уже загружена.</p><div className="publish-status"><Icon name="info" /><span><strong>Локальный редактор</strong><small>Можно создать и скачать обложку PNG.</small></span></div></div>
+            <div className="workshop-editor">
+              <label htmlFor="workshopTitle">Название работы</label><input id="workshopTitle" value={workshopTitle} maxLength={48} onChange={(event) => setWorkshopTitle(event.target.value)} placeholder="Название проекта" />
+              <label htmlFor="workshopText">Описание</label><textarea id="workshopText" rows={3} maxLength={140} value={workshopText} onChange={(event) => setWorkshopText(event.target.value)} />
+              <label htmlFor="workshopAccent">Цвет обложки</label><input className="color-input" id="workshopAccent" type="color" value={workshopAccent} onChange={(event) => setWorkshopAccent(event.target.value)} />
+              <div className="workshop-preview" style={{ "--workshop-accent": workshopAccent } as React.CSSProperties}><span>SOLYX WORKSHOP</span><strong>{workshopTitle || "Название проекта"}</strong><p>{workshopText || "Описание проекта появится здесь."}</p><i /></div>
+              <button className="button primary icon-button" type="button" onClick={downloadWorkshopCard}><Icon name="download" />Скачать обложку PNG</button>
+            </div>
+          </div>}
         </section>}
 
         <Feedback error={error} notice={notice} />
