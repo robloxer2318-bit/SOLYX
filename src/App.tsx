@@ -263,7 +263,7 @@ export default function App() {
     return () => {
       alive = false;
     };
-  }, [session?.user?.id]);
+  }, [session?.user?.id, mfaGateReady, Boolean(mfaLogin)]);
 
 
   useEffect(() => {
