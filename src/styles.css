@@ -487,3 +487,60 @@ code { color: #d8c8ff; }
 .workshop-my-page{min-width:0}
 .workshop-editor input[type=file]{width:100%;padding:11px;border:1px dashed rgba(196,168,255,.25);border-radius:10px;color:#cfc6de;background:rgba(9,7,16,.55);font-size:11px}
 .workshop-editor select{width:100%;min-height:43px;padding:0 12px;border:1px solid var(--line);border-radius:10px;color:var(--text);background:#171224}
+
+
+/* SOLYX Guard tabbed security hub */
+.guard-page { display:grid; gap:0; }
+.guard-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; }
+.guard-heading > div:first-child { min-width:0; }
+.guard-heading .muted { margin:8px 0 0; }
+.guard-status-pill { display:inline-flex; align-items:center; gap:10px; flex:0 0 auto; padding:10px 13px; border:1px solid var(--line); border-radius:999px; color:#d9d1e8; background:rgba(255,255,255,.025); font-size:11px; font-weight:750; }
+.guard-status-pill .security-indicator { width:8px; height:8px; flex-basis:8px; }
+.guard-toolbar { margin:23px 0 21px; border-bottom:1px solid var(--line); }
+.guard-tabs { display:flex; gap:7px; overflow-x:auto; }
+.guard-tab { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:49px; padding:0 16px; border:0; border-bottom:2px solid transparent; color:#a9a2bb; background:transparent; font-size:12px; font-weight:750; white-space:nowrap; }
+.guard-tab:hover,.guard-tab.active { color:#f7f4ff; }
+.guard-tab.active { border-bottom-color:#b99bff; }
+.guard-tab .ui-icon { width:16px; height:16px; color:#bca5f7; }
+.guard-overview-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:13px; }
+.guard-overview-card { min-width:0; display:grid; grid-template-columns:auto minmax(0,1fr); align-items:start; gap:12px; padding:17px; border:1px solid var(--line); border-radius:16px; background:rgba(255,255,255,.025); }
+.guard-card-icon { width:39px; height:39px; display:grid; place-items:center; border:1px solid rgba(196,168,255,.17); border-radius:12px; color:#c4a8ff; background:rgba(167,139,250,.09); }
+.guard-card-icon .ui-icon { width:19px; height:19px; }
+.guard-overview-card > div { min-width:0; display:grid; gap:6px; }
+.guard-overview-card small { color:#898198; font-size:9px; font-weight:850; letter-spacing:.12em; }
+.guard-overview-card strong { color:#f1ecfa; font-size:13px; line-height:1.4; overflow-wrap:anywhere; }
+.guard-overview-card p { margin:0; color:var(--muted); font-size:11px; line-height:1.5; overflow-wrap:anywhere; }
+.guard-card-state { justify-self:start; grid-column:2; padding:5px 8px; border:1px solid rgba(74,222,128,.15); border-radius:999px; color:#8ce8ad; background:rgba(34,197,94,.08); font-size:9px; font-weight:800; white-space:nowrap; }
+.guard-card-state.pending { color:#e4c78c; border-color:rgba(234,179,8,.17); background:rgba(234,179,8,.07); }
+.guard-next-step { display:flex; align-items:center; justify-content:space-between; gap:18px; margin-top:17px; padding:21px; border:1px solid rgba(196,168,255,.18); border-radius:17px; background:linear-gradient(110deg,rgba(167,139,250,.09),rgba(255,255,255,.018)); }
+.guard-next-step > div { min-width:0; }
+.guard-next-step .eyebrow { margin-bottom:6px; }
+.guard-next-step h3 { margin:0; color:#f4efff; font:800 18px Manrope,sans-serif; }
+.guard-next-step p:not(.eyebrow) { margin:7px 0 0; color:var(--muted); font-size:11px; line-height:1.55; }
+.guard-next-step .button { flex:0 0 auto; }
+.guard-subpage { display:grid; gap:17px; min-width:0; }
+.guard-subpage-heading { display:flex; align-items:center; justify-content:space-between; gap:15px; }
+.guard-subpage-heading > div { min-width:0; }
+.guard-subpage-heading .eyebrow { margin-bottom:5px; }
+.guard-subpage-heading h3 { margin:0; color:#f4efff; font:800 21px Manrope,sans-serif; letter-spacing:-.03em; }
+.guard-subpage-heading .hint { margin:7px 0 0; }
+.guard-action-panel { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:19px; border:1px solid var(--line); border-radius:16px; background:rgba(255,255,255,.025); }
+.guard-action-panel > div { min-width:0; }
+.guard-action-panel strong { color:#f4efff; font-size:13px; }
+.guard-action-panel p { margin:6px 0 0; color:var(--muted); font-size:11px; line-height:1.55; }
+.guard-action-panel .button { flex:0 0 auto; }
+.guard-password-page { max-width:650px; }
+.guard-password-form { padding:21px; border:1px solid var(--line); border-radius:16px; background:rgba(255,255,255,.025); }
+.guard-password-form input { width:100%; min-height:45px; padding:11px 13px; border:1px solid var(--line); border-radius:11px; color:var(--text); background:rgba(9,7,16,.72); }
+.guard-password-form input:focus { outline:none; border-color:#aa8af6; box-shadow:0 0 0 4px rgba(167,139,250,.1); }
+.guard-password-form .hint { margin:0 0 5px; }
+.guard-password-form .button { justify-self:start; }
+@media(max-width:850px) { .guard-overview-grid { grid-template-columns:1fr; } }
+@media(max-width:620px) {
+  .guard-heading { flex-direction:column; }
+  .guard-status-pill { align-self:flex-start; }
+  .guard-tab { padding:0 11px; font-size:11px; }
+  .guard-next-step,.guard-action-panel { align-items:stretch; flex-direction:column; }
+  .guard-next-step .button,.guard-action-panel .button { align-self:flex-start; }
+  .guard-overview-card { padding:14px; }
+}
