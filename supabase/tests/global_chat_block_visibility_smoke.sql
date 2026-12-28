@@ -22,7 +22,7 @@ BEGIN
   PERFORM set_config('request.jwt.claim.sub', test_user_id::text, true);
   PERFORM set_config(
     'request.jwt.claims',
-    json_build_object('sub', test_user_id, 'role', 'authenticated')::text,
+    json_build_object('sub', test_user_id, 'role', 'authenticated', 'aal', 'aal2')::text,
     true
   );
 END;
