@@ -13,11 +13,11 @@ BEGIN
   FOR target IN
     SELECT *
     FROM (VALUES
-      ('account', 'assign_administrator', 'uuid'),
+      ('account', 'assign_administrator', 'p_user_id uuid'),
       ('public', 'keyguard_create_admin_invite', ''),
       ('public', 'keyguard_list_admin_invites', ''),
-      ('public', 'keyguard_revoke_admin_invite', 'uuid'),
-      ('public', 'keyguard_redeem_admin_invite', 'text')
+      ('public', 'keyguard_revoke_admin_invite', 'p_invite_id uuid'),
+      ('public', 'keyguard_redeem_admin_invite', 'p_invite_code text')
     ) AS expected(schema_name, function_name, argument_signature)
   LOOP
     SELECT pg_get_functiondef(p.oid) INTO function_definition
@@ -25,11 +25,7 @@ BEGIN
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = target.schema_name
       AND p.proname = target.function_name
-      AND pg_get_function_identity_arguments(p.oid) = CASE
-        WHEN target.argument_signature = '' THEN ''
-        WHEN target.argument_signature = 'uuid' THEN 'p_user_id uuid'
-        ELSE 'p_invite_code text'
-      END;
+      AND pg_get_function_identity_arguments(p.oid) = target.argument_signature;
 
     IF function_definition IS NULL OR position('aal2' in lower(function_definition)) = 0 THEN
       RAISE EXCEPTION 'AAL2 check missing from %.%', target.schema_name, target.function_name;
