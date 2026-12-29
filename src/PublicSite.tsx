@@ -1,4 +1,5 @@
 import { useState } from "react";
+import "./public-site.css";
 
 const releasesUrl = "https://github.com/robloxer2318-bit/SOLYX/releases";
 const repoUrl = "https://github.com/robloxer2318-bit/SOLYX";
