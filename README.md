@@ -2,12 +2,19 @@
 
 SOLYX is an ecosystem of user-facing services and desktop tools.
 
-> **Project status:** in development. The Account web client is implemented as an initial version; production deployment and live end-to-end verification are still pending.
+> **Project status:** in development. The public website is implemented and its latest CI build passed. Production hosting and live end-to-end verification are still pending.
+
+## Public website
+
+The root route (`/`) is the public SOLYX information site. It does not require registration or sign-in. It contains project information, feature descriptions, a download center, updates, and community links. Official installers will be linked here after a release is published.
+
+The previous account interface remains available separately under `/account`; it is not part of the public landing page.
 
 ## Components
 
 | Component | Purpose | Status |
 |---|---|---|
+| SOLYX Public Website | Public project information, updates, and downloads | Implemented; production hosting pending |
 | SOLYX Account | User accounts, identity, and profile | Initial web client implemented; live verification pending |
 | SOLYX Guard | Security and account protection | Planned |
 | SOLYX Workshop | User-facing tools and extensions | Planned |
@@ -22,13 +29,14 @@ The current target date is **7 January 2027**. This is a target, not a guarantee
 
 ## Current implementation
 
+- Public SOLYX website with responsive layout, project overview, download placeholder, updates, and community section.
 - SOLYX Account browser client: email registration, sign-in, password recovery, profile editing, avatar upload, and privacy settings.
 - Supabase Edge Function sources are tracked under `supabase/functions/`.
 - Recent database hardening migrations are tracked under `supabase/migrations/`.
-- GitHub Actions CI runs TypeScript typechecking and a production Vite build.
+- GitHub Actions CI runs dependency audit, TypeScript typechecking, and a production Vite build.
 - Database security contract checks are tracked under `supabase/tests/`.
 
-The Account client still needs project environment configuration and live end-to-end testing. It is not yet a production release.
+The Account client still needs project environment configuration and live end-to-end testing. It is not yet a production release. The public website build is verified by CI, but a live production URL has not yet been confirmed.
 
 ## Repository layout
 
@@ -36,12 +44,8 @@ The Account client still needs project environment configuration and live end-to
 .
 ├── .github/workflows/ci.yml
 ├── docs/
-│   ├── ACCOUNT_CLIENT.md
-│   ├── ARCHITECTURE.md
-│   ├── BACKEND_STATUS.md
-│   ├── MIGRATION_HISTORY_GAP.md
-│   ├── ROADMAP.md
-│   └── SECURITY.md
+├── public/
+│   └── favicon.svg
 ├── src/
 ├── supabase/
 │   ├── functions/
