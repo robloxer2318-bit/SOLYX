@@ -1,7 +1,6 @@
 import { useState } from "react";
 import "./public-site.css";
 
-const releasesUrl = "https://github.com/robloxer2318-bit/SOLYX/releases";
 const repoUrl = "https://github.com/robloxer2318-bit/SOLYX";
 
 const features = [
@@ -54,7 +53,7 @@ export default function PublicSite() {
           <div className="feature-grid">{features.map((feature) => <article className="feature-card" key={feature.number}><div className="feature-number">{feature.number}</div><div className="feature-symbol">{feature.number === "01" ? "⌘" : feature.number === "02" ? "▧" : "↗"}</div><h3>{feature.title}</h3><p>{feature.text}</p><span className="feature-arrow">↗</span></article>)}</div>
         </section>
 
-        <section className="download-section" id="downloads"><div className="download-panel"><div className="download-copy"><div className="section-kicker">02 / DOWNLOAD CENTER</div><h2>Готов к<br/><span>знакомству?</span></h2><p>Здесь будут появляться официальные сборки SOLYX. Первый установщик ещё не опубликован — пока можно посмотреть исходный код и следить за релизами.</p><a className="btn-main" href={releasesUrl} target="_blank" rel="noreferrer">Открыть репозиторий <span>↗</span></a><small>Готовые установщики пока не опубликованы</small></div><div className="download-file"><div className="file-icon">S<span>✦</span></div><div className="file-info"><span>ОФИЦИАЛЬНЫЕ РЕЛИЗЫ</span><strong>SOLYX</strong><small>Сборки появятся после первого релиза</small></div><span className="file-arrow">↗</span><div className="file-line"/></div></div></section>
+        <section className="download-section" id="downloads"><div className="download-panel"><div className="download-copy"><div className="section-kicker">02 / DOWNLOAD CENTER</div><h2>Готов к<br/><span>знакомству?</span></h2><p>Здесь будут появляться официальные сборки SOLYX. Первый установщик ещё не опубликован — пока можно посмотреть исходный код и следить за релизами.</p><a className="btn-main" href={repoUrl} target="_blank" rel="noreferrer">Открыть репозиторий <span>↗</span></a><small>Готовые установщики пока не опубликованы</small></div><div className="download-file"><div className="file-icon">S<span>✦</span></div><div className="file-info"><span>ОФИЦИАЛЬНЫЕ РЕЛИЗЫ</span><strong>SOLYX</strong><small>Сборки появятся после первого релиза</small></div><span className="file-arrow">↗</span><div className="file-line"/></div></div></section>
 
         <section className="updates-section section-wrap" id="updates"><div className="updates-title"><div className="section-kicker">03 / WHAT'S NEW</div><h2>Движение<br/><span>вперёд.</span></h2></div><div className="updates-content"><div className="update-entry"><span className="update-tag">PROJECT</span><div><h3>SOLYX продолжает развиваться</h3><p>Следи за изменениями, новыми возможностями и публикацией официальных сборок в репозитории проекта.</p><a href={repoUrl} target="_blank" rel="noreferrer">История проекта на GitHub ↗</a></div><time>2026</time></div><div className="update-entry"><span className="update-tag muted-tag">COMING NEXT</span><div><h3>Новые возможности экосистемы</h3><p>Разделы и сервисы будут появляться по мере готовности — с отдельными заметками к каждому обновлению.</p></div><time>SOON</time></div></div></section>
 
