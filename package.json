@@ -5,6 +5,7 @@
   "type": "module",
   "main": "electron/main.cjs",
   "description": "SOLYX desktop application",
+  "homepage": "https://github.com/robloxer2318-bit/SOLYX",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
@@ -38,6 +39,7 @@
     ],
     "linux": {
       "category": "Utility",
+      "maintainer": "SOLYX Project",
       "target": [
         "deb",
         "pacman"
