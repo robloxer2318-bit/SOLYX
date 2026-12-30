@@ -72,7 +72,7 @@ export default function AccountPortal() {
   const [workshopCoverFile, setWorkshopCoverFile] = useState<File | null>(null);
   const [workshopLoading, setWorkshopLoading] = useState(false);
   const [workshopUploading, setWorkshopUploading] = useState(false);
-  const [activeTab, setActiveTab] = useState<"account" | "guard" | "workshop">("account");
+  const [activeTab, setActiveTab] = useState<"home" | "library" | "downloads" | "account" | "guard" | "workshop">("home");
   const workshopCategoryKey = ({ "Игры": "games", "Карты": "maps", "Моды": "mods", "Скины": "skins", "Инструменты": "tools" } as Record<string, string>)[workshopCategory] ?? "other";
   const filteredWorkshopItems = workshopItems
     .filter((item) => workshopCategory === "Все" || item.category === workshopCategoryKey)
@@ -808,7 +808,35 @@ export default function AccountPortal() {
 
   if (session?.user && mode !== "recovery" && mfaGateReady) {
     return (
-      <main className="shell dashboard-shell"><div className="app-layout"><aside className="app-sidebar"><a className="wordmark sidebar-brand" href="/"><span className="brand-mark small">S</span><span>SOLYX</span></a><p className="sidebar-caption">БИБЛИОТЕКА</p><nav className="app-nav" aria-label="Разделы SOLYX"><button className={activeTab === "account" ? "nav-item active" : "nav-item"} onClick={() => setActiveTab("account")}><Icon name="user-round" />Account</button><button className={activeTab === "guard" ? "nav-item active" : "nav-item"} onClick={() => setActiveTab("guard")}><Icon name="shield-check" />Guard</button><button className={activeTab === "workshop" ? "nav-item active" : "nav-item"} onClick={() => setActiveTab("workshop")}><Icon name="blocks" />Workshop</button></nav><div className="sidebar-bottom"><div className="sidebar-user"><div className="avatar">{profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : (profile?.display_name || session.user.email || "S").slice(0, 1).toUpperCase()}</div><span><strong>{profile?.display_name || "SOLYX User"}</strong><small>Аккаунт SOLYX</small></span></div><button className="button quiet icon-button sidebar-logout" onClick={signOut} disabled={busy}><Icon name="logout" />Выйти</button></div></aside><div className="app-main"><header className="topbar"><div><p className="eyebrow">SOLYX ECOSYSTEM</p><h1 className="page-heading">{activeTab === "account" ? "Account" : activeTab === "guard" ? "Guard" : "Workshop"}</h1></div><span className="topbar-status"><i />Система активна</span></header>
+      <main className="shell dashboard-shell"><div className="app-layout"><aside className="app-sidebar"><a className="wordmark sidebar-brand" href="/"><span className="brand-mark small">S</span><span>SOLYX</span></a><p className="sidebar-caption">ПРОСТРАНСТВО</p><nav className="app-nav" aria-label="Разделы SOLYX"><button className={activeTab === "home" ? "nav-item active" : "nav-item"} onClick={() => setActiveTab("home")}><Icon name="home" />Главная</button><button className={activeTab === "library" ? "nav-item active" : "nav-item"} onClick={() => setActiveTab("library")}><Icon name="library" />Библиотека</button><button className={activeTab === "downloads" ? "nav-item active" : "nav-item"} onClick={() => setActiveTab("downloads")}><Icon name="download" />Загрузки</button><p className="sidebar-caption sidebar-caption-spaced">СЕРВИСЫ</p><button className={activeTab === "workshop" ? "nav-item active" : "nav-item"} onClick={() => setActiveTab("workshop")}><Icon name="blocks" />Workshop</button><button className={activeTab === "account" ? "nav-item active" : "nav-item"} onClick={() => setActiveTab("account")}><Icon name="user-round" />Account</button><button className={activeTab === "guard" ? "nav-item active" : "nav-item"} onClick={() => setActiveTab("guard")}><Icon name="shield-check" />Guard</button></nav><div className="sidebar-bottom"><div className="sidebar-user"><div className="avatar">{profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : (profile?.display_name || session.user.email || "S").slice(0, 1).toUpperCase()}</div><span><strong>{profile?.display_name || "SOLYX User"}</strong><small>Аккаунт SOLYX</small></span></div><button className="button quiet icon-button sidebar-logout" onClick={signOut} disabled={busy}><Icon name="logout" />Выйти</button></div></aside><div className="app-main"><header className="topbar"><div><p className="eyebrow">SOLYX ECOSYSTEM</p><h1 className="page-heading">{activeTab === "home" ? "Главная" : activeTab === "library" ? "Библиотека" : activeTab === "downloads" ? "Загрузки" : activeTab === "account" ? "Account" : activeTab === "guard" ? "Guard" : "Workshop"}</h1></div><span className="topbar-status"><i />Система активна</span></header>
+        {activeTab === "home" && <section className="solyx-home-page">
+          <div className="home-welcome">
+            <div><p className="eyebrow">SOLYX ECOSYSTEM</p><h2>С возвращением, {profile?.display_name || "пользователь"}.</h2><p>Твоё пространство для приложений, проектов и сообщества.</p></div>
+            <div className="home-welcome-mark">S<span>.</span></div>
+          </div>
+          <div className="home-stats-grid">
+            <article className="home-stat-card"><span><Icon name="package" /></span><small>ПУБЛИКАЦИИ WORKSHOP</small><strong>{workshopItems.filter((item) => item.user_id === session.user.id).length}</strong><p>Твои опубликованные проекты</p></article>
+            <article className="home-stat-card"><span><Icon name="shield-check" /></span><small>ЗАЩИТА АККАУНТА</small><strong>{mfaFactors.some((factor) => factor.status === "verified") ? "2FA включена" : "Базовая"}</strong><p>{mfaFactors.some((factor) => factor.status === "verified") ? "TOTP-аутентификатор подключён" : "Можно усилить через Guard"}</p></article>
+            <article className="home-stat-card"><span><Icon name="user-round" /></span><small>ПРОФИЛЬ</small><strong>{profile?.display_name ? "Настроен" : "Загружается"}</strong><p>Единый аккаунт SOLYX</p></article>
+          </div>
+          <div className="home-section-heading"><div><p className="eyebrow">БЫСТРЫЙ ДОСТУП</p><h3>Продолжить работу</h3></div></div>
+          <div className="home-shortcuts">
+            <button type="button" className="home-shortcut-card" onClick={() => setActiveTab("library")}><span className="home-shortcut-icon"><Icon name="library" /></span><strong>Библиотека</strong><p>Твои приложения и доступные релизы SOLYX.</p><span className="home-shortcut-arrow">Открыть <Icon name="arrow-right" /></span></button>
+            <button type="button" className="home-shortcut-card" onClick={() => setActiveTab("workshop")}><span className="home-shortcut-icon"><Icon name="blocks" /></span><strong>Workshop</strong><p>Открывай проекты сообщества и публикуй свои.</p><span className="home-shortcut-arrow">Открыть <Icon name="arrow-right" /></span></button>
+            <button type="button" className="home-shortcut-card" onClick={() => setActiveTab("guard")}><span className="home-shortcut-icon"><Icon name="shield-check" /></span><strong>Guard</strong><p>Проверь защиту аккаунта и второй фактор.</p><span className="home-shortcut-arrow">Открыть <Icon name="arrow-right" /></span></button>
+          </div>
+          <div className="home-release-note"><span className="home-release-icon"><Icon name="info" /></span><div><strong>Первая версия SOLYX</strong><p>Библиотека и загрузки уже представлены в интерфейсе. Официальные установщики появятся после подготовки и проверки сборок.</p></div><button type="button" className="button quiet" onClick={() => setActiveTab("downloads")}>Статус релизов <Icon name="arrow-right" /></button></div>
+        </section>}
+        {activeTab === "library" && <section className="panel library-page">
+          <div className="library-heading"><div><p className="eyebrow">YOUR COLLECTION</p><h2>Библиотека</h2><p className="muted">Место для приложений, игр и проектов, связанных с SOLYX.</p></div><span className="library-count">0 <small>установлено</small></span></div>
+          <div className="library-empty"><div className="empty-art"><Icon name="library" /></div><h3>Библиотека пока пуста</h3><p>Официальные приложения SOLYX ещё не опубликованы. Когда появятся проверенные сборки, они будут доступны здесь.</p><button type="button" className="button primary" onClick={() => setActiveTab("downloads")}><Icon name="download" />Посмотреть релизы</button></div>
+          <div className="library-footer-note"><Icon name="info" /><span>Пока нет доступных установщиков. Не скачивай сборки SOLYX из неизвестных источников.</span></div>
+        </section>}
+        {activeTab === "downloads" && <section className="panel downloads-page">
+          <div className="library-heading"><div><p className="eyebrow">DOWNLOAD CENTER</p><h2>Загрузки</h2><p className="muted">Официальные версии и история загрузок.</p></div><span className="download-state-pill"><i/> Нет активных загрузок</span></div>
+          <div className="downloads-empty"><div className="empty-art"><Icon name="download" /></div><h3>Пока нечего загружать</h3><p>Первый официальный установщик SOLYX ещё не опубликован. Мы добавим его сюда после проверки сборки.</p><a className="button quiet" href="https://github.com/robloxer2318-bit/SOLYX/releases" target="_blank" rel="noreferrer"><Icon name="external-link" />Открыть страницу релизов GitHub</a></div>
+          <div className="downloads-info-row"><span><Icon name="shield-check" /></span><div><strong>Скачивай только официальные файлы</strong><p>Перед публикацией каждый установщик должен пройти проверку и получить описание версии.</p></div></div>
+        </section>}
         {activeTab === "account" && <section className="panel account-panel">
           <p className="eyebrow">ЕДИНЫЙ АККАУНТ</p>
           <h1>Твой SOLYX</h1>
@@ -1098,6 +1126,11 @@ export default function AccountPortal() {
 
 function Icon({ name }: { name: string }) {
   const paths: Record<string, ReactNode> = {
+    home: <><path d="m3 10 9-7 9 7" /><path d="M5 9v11h14V9M9 20v-6h6v6" /></>,
+    library: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 8h10M7 12h10M7 16h6" /></>,
+    package: <><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" /><path d="m4.5 7.7 7.5 4.2 7.5-4.2M12 12v9" /></>,
+    "arrow-right": <><path d="M5 12h14m-6-6 6 6-6 6" /></>,
+    "external-link": <><path d="M14 3h7v7m0-7L10 14" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></>,
     user: <><path d="M20 21a8 8 0 0 0-16 0" /><circle cx="12" cy="8" r="4" /></>,
     "user-round": <><circle cx="12" cy="8" r="4" /><path d="M5 21a7 7 0 0 1 14 0" /></>,
     "user-plus": <><path d="M15 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M19 8v6m-3-3h6" /></>,
