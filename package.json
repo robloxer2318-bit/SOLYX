@@ -1,5 +1,5 @@
 {
-  "name": "solyx",
+  "name": "solyx-account",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -54,6 +54,7 @@
         "gtk3",
         "nss"
       ]
-    }
+    },
+    "electronVersion": "35.7.5"
   }
 }
