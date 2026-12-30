@@ -1,13 +1,15 @@
 {
-  "name": "solyx-account",
+  "name": "solyx",
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "description": "SOLYX desktop application",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "desktop:package": "npm run build && electron-builder --linux deb pacman"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.0.0",
@@ -20,5 +22,38 @@
     "@vitejs/plugin-react": "^4.0.0",
     "typescript": "^5.7.0",
     "vite": "^6.0.0"
+  },
+  "build": {
+    "appId": "ru.projectsolyx.desktop",
+    "productName": "SOLYX",
+    "asar": true,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/main.cjs",
+      "package.json"
+    ],
+    "linux": {
+      "category": "Utility",
+      "target": [
+        "deb",
+        "pacman"
+      ],
+      "artifactName": "SOLYX-${version}-${arch}.${ext}"
+    },
+    "deb": {
+      "depends": [
+        "libgtk-3-0",
+        "libnss3"
+      ]
+    },
+    "pacman": {
+      "depends": [
+        "gtk3",
+        "nss"
+      ]
+    }
   }
 }
