@@ -14,12 +14,12 @@ The previous account interface remains available separately under `/account`; it
 
 | Component | Purpose | Status |
 |---|---|---|
-| SOLYX Public Website | Public project information, updates, and downloads | Implemented; production hosting pending |
-| SOLYX Account | User accounts, identity, and profile | Initial web client implemented; live verification pending |
-| SOLYX Guard | Security and account protection | Planned |
-| SOLYX Workshop | User-facing tools and extensions | Planned |
-| SOLYX Studio | Creator and project tools | Planned |
-| SOLYX Launcher | Desktop entry point and application management | Planned |
+| SOLYX Public Website | Public project information, updates, and downloads | Implemented; production publication pending |
+| SOLYX Account | User accounts, identity, profile, and privacy | Web client implemented; live Auth/E2E verification pending |
+| SOLYX Guard | TOTP two-factor authentication and protected sign-in | Web flows implemented; live MFA verification pending |
+| SOLYX Workshop | Community catalog, search, ZIP publication, and downloads | Web flows implemented; live upload/download verification pending |
+| SOLYX Studio | Creator and project tools | Planned; not part of the first verified release |
+| SOLYX Launcher | Desktop entry point, application management, and updates | Not implemented; no installer is available |
 
 The Minecraft launcher functionality is out of scope.
 
