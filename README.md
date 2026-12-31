@@ -28,6 +28,10 @@ Download and extract the Linux workflow artifact, then run:
 sudo apt install ./SOLYX-0.1.0-x64.deb
 ```
 
+### Android
+
+The Android workflow builds a debug APK using Capacitor. Open the [Android APK workflow](https://github.com/robloxer2318-bit/SOLYX/actions/workflows/android.yml), download the latest successful `solyx-android-...` artifact, and extract `app-debug.apk`. This is a test build, not a Play Store release. See [Android installation and build instructions](docs/ANDROID.md).
+
 ## Public website
 
 The root route (`/`) is the public SOLYX information site. It does not require registration or sign-in. It contains project information, feature descriptions, a download center, updates, and installation instructions. The previous account interface remains available separately under `/account`.
