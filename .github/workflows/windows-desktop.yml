@@ -38,7 +38,7 @@ jobs:
         run: |
           npm run typecheck
           npm run build
-      - name: Build Windows installer and portable app
+      - name: Build Windows NSIS installer
         run: npx electron-builder --win nsis
       - name: Upload Windows packages
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
