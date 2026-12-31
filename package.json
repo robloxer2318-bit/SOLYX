@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit",
     "build": "vite build",
     "preview": "vite preview",
-    "desktop:package": "npm run build && electron-builder --linux deb pacman"
+    "desktop:package": "npm run build && electron-builder",
+    "desktop:package:linux": "npm run build && electron-builder --linux deb pacman",
+    "desktop:package:windows": "npm run build && electron-builder --win nsis portable"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.0.0",
@@ -29,34 +31,29 @@
     "appId": "ru.projectsolyx.desktop",
     "productName": "SOLYX",
     "asar": true,
-    "directories": {
-      "output": "release"
-    },
-    "files": [
-      "dist/**/*",
-      "electron/main.cjs",
-      "package.json"
-    ],
+    "directories": { "output": "release" },
+    "files": ["dist/**/*", "electron/main.cjs", "package.json"],
     "linux": {
       "category": "Utility",
       "maintainer": "SOLYX Project",
+      "target": ["deb", "pacman"],
+      "artifactName": "SOLYX-${version}-${arch}.${ext}"
+    },
+    "deb": { "depends": ["libgtk-3-0", "libnss3"] },
+    "pacman": { "depends": ["gtk3", "nss"] },
+    "win": {
       "target": [
-        "deb",
-        "pacman"
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
       ],
       "artifactName": "SOLYX-${version}-${arch}.${ext}"
     },
-    "deb": {
-      "depends": [
-        "libgtk-3-0",
-        "libnss3"
-      ]
-    },
-    "pacman": {
-      "depends": [
-        "gtk3",
-        "nss"
-      ]
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "SOLYX"
     },
     "electronVersion": "35.7.5"
   }
