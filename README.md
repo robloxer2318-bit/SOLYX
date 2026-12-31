@@ -25,7 +25,7 @@ sudo pacman -U ./SOLYX-0.1.0-x64.pacman
 Download and extract the Linux workflow artifact, then run:
 
 ```bash
-sudo apt install ./SOLYX-0.1.0-amd64.deb
+sudo apt install ./SOLYX-0.1.0-x64.deb
 ```
 
 ## Public website
