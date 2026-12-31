@@ -2,39 +2,42 @@
 
 SOLYX is an ecosystem of user-facing services and desktop tools.
 
-> **Project status:** in development. The public website and the first desktop shell are being prepared. Production hosting and live end-to-end verification are still pending.
+> **Project status:** in development. CI artifacts are test builds, not signed stable releases.
 
-## SOLYX Desktop for Linux
+## Desktop packages
 
-The repository now includes an Electron desktop shell that opens the local SOLYX web interface in its own application window. It is not a browser shortcut and does not require an external browser.
+### Windows 10 / 11 (x64)
 
-Linux package targets:
-- Arch Linux and compatible distributions: `.pkg.tar.zst` (pacman).
-- Debian and Ubuntu: `.deb` (dpkg/apt).
+The Windows workflow builds an NSIS installer and a portable app. Open [Windows desktop packages](https://github.com/robloxer2318-bit/SOLYX/actions/workflows/windows-desktop.yml), select the latest successful run, and download the `solyx-windows-...` artifact. Extract its ZIP archive first. Run the setup executable and follow the installer, or launch the portable executable directly.
 
-Build locally on a supported Linux build environment:
+**Windows 7 is not supported** by this Electron 35 build. Use Windows 10 or 11 x64.
+
+### Arch Linux / FurrOS
+
+Download the `.pacman` file from the [Linux desktop packages workflow](https://github.com/robloxer2318-bit/SOLYX/actions/workflows/linux-desktop.yml), extract the artifact ZIP, then run:
 
 ```bash
-npm ci
-npm install --no-save --package-lock=false electron@35.7.5 electron-builder@26.0.12
-npm run typecheck
-npm run desktop:package
+sudo pacman -U ./SOLYX-0.1.0-x64.pacman
 ```
 
-Artifacts are written to `release/`. The GitHub Actions workflow `Linux desktop packages` builds both package formats and uploads them as a workflow artifact. These artifacts are CI test builds, not yet a signed public release.
+### Debian / Ubuntu
+
+Download and extract the Linux workflow artifact, then run:
+
+```bash
+sudo apt install ./SOLYX-0.1.0-amd64.deb
+```
 
 ## Public website
 
-The root route (`/`) is the public SOLYX information site. It does not require registration or sign-in. It contains project information, feature descriptions, a download center, updates, and community links. Official installers will be linked here after a release is published.
-
-The previous account interface remains available separately under `/account`; it is not part of the public landing page.
+The root route (`/`) is the public SOLYX information site. It does not require registration or sign-in. It contains project information, feature descriptions, a download center, updates, and installation instructions. The previous account interface remains available separately under `/account`.
 
 ## Components
 
 | Component | Purpose | Status |
 |---|---|---|
-| SOLYX Public Website | Public project information, updates, and downloads | Implemented; production publication pending |
-| SOLYX Desktop | Standalone Linux desktop shell | Initial packaging implementation; runtime verification pending |
+| SOLYX Public Website | Public project information, updates, downloads, and installation guide | Implemented; production publication pending |
+| SOLYX Desktop | Standalone Electron desktop shell | Initial Windows/Linux packaging; runtime verification pending |
 | SOLYX Account | User accounts, identity, profile, and privacy | Web client implemented; live Auth/E2E verification pending |
 | SOLYX Guard | TOTP two-factor authentication and protected sign-in | Web flows implemented; live MFA verification pending |
 | SOLYX Workshop | Community catalog, search, ZIP publication, and downloads | Web flows implemented; live upload/download verification pending |
@@ -43,17 +46,13 @@ The previous account interface remains available separately under `/account`; it
 
 The Minecraft launcher functionality is out of scope.
 
-## Release target
-
-The current target date is **7 January 2027**. This is a target, not a guarantee. Features will be marked as released only after they are implemented and verified.
-
 ## Development principles
 
 - Keep the status of every feature explicit: planned, in progress, implemented, or verified.
 - Prefer secure defaults and least-privilege access.
 - Never commit API keys, service-role keys, bot tokens, passwords, private user data, or production secrets.
 - Review database access policies and authorization checks whenever backend behavior changes.
-- Test packages on real Arch and Debian/Ubuntu systems before public release.
+- Test packages on real Windows, Arch, and Debian/Ubuntu systems before public release.
 
 ## License
 
