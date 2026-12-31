@@ -8,7 +8,7 @@ SOLYX is an ecosystem of user-facing services and desktop tools.
 
 ### Windows 10 / 11 (x64)
 
-The Windows workflow builds an NSIS installer and a portable app. Open [Windows desktop packages](https://github.com/robloxer2318-bit/SOLYX/actions/workflows/windows-desktop.yml), select the latest successful run, and download the `solyx-windows-...` artifact. Extract its ZIP archive first. Run the setup executable and follow the installer, or launch the portable executable directly.
+The Windows workflow builds an NSIS installer. Open [Windows desktop packages](https://github.com/robloxer2318-bit/SOLYX/actions/workflows/windows-desktop.yml), select the latest successful run, and download the `solyx-windows-...` artifact. Extract its ZIP archive first. Run the setup executable and follow the installer wizard.
 
 **Windows 7 is not supported** by this Electron 35 build. Use Windows 10 or 11 x64.
 
