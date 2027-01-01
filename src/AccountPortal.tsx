@@ -40,6 +40,10 @@ type WorkshopItem = {
 
 type Mode = "signin" | "signup" | "forgot" | "recovery";
 
+type ReleaseAsset = { name: string; browser_download_url: string; size: number; content_type: string };
+type SolyxRelease = { id: number; name: string; tag_name: string; body: string | null; html_url: string; published_at: string; prerelease: boolean; draft: boolean; assets: ReleaseAsset[] };
+
+
 export default function AccountPortal() {
   const [session, setSession] = useState<Session | null>(null);
   const [mode, setMode] = useState<Mode>("signin");
@@ -71,6 +75,10 @@ export default function AccountPortal() {
   const [workshopPackageFile, setWorkshopPackageFile] = useState<File | null>(null);
   const [workshopCoverFile, setWorkshopCoverFile] = useState<File | null>(null);
   const [workshopLoading, setWorkshopLoading] = useState(false);
+  const [releases, setReleases] = useState<SolyxRelease[]>([]);
+  const [releasesLoading, setReleasesLoading] = useState(false);
+  const [releasesError, setReleasesError] = useState("");
+
   const [workshopUploading, setWorkshopUploading] = useState(false);
   const [activeTab, setActiveTab] = useState<"home" | "library" | "downloads" | "account" | "guard" | "workshop">("home");
   const workshopCategoryKey = ({ "Игры": "games", "Карты": "maps", "Моды": "mods", "Скины": "skins", "Инструменты": "tools" } as Record<string, string>)[workshopCategory] ?? "other";
@@ -360,6 +368,29 @@ export default function AccountPortal() {
     }
     void loadWorkshopItems();
   }, [session?.user?.id, mfaGateReady, Boolean(mfaLogin)]);
+
+  useEffect(() => {
+    let alive = true;
+    setReleasesLoading(true);
+    fetch("https://api.github.com/repos/robloxer2318-bit/SOLYX/releases?per_page=12", {
+      headers: { Accept: "application/vnd.github+json" },
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(response.status === 403 ? "GitHub временно ограничил запросы. Открой страницу релизов напрямую." : "Не удалось получить список релизов.");
+        return response.json() as Promise<SolyxRelease[]>;
+      })
+      .then((data) => {
+        if (!alive) return;
+        setReleases(Array.isArray(data) ? data.filter((release) => !release.draft) : []);
+        setReleasesError("");
+      })
+      .catch((caught) => {
+        if (!alive) return;
+        setReleasesError(caught instanceof Error ? caught.message : "Ошибка сети.");
+      })
+      .finally(() => { if (alive) setReleasesLoading(false); });
+    return () => { alive = false; };
+  }, []);
 
   async function publishWorkshopItem(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -828,14 +859,15 @@ export default function AccountPortal() {
           <div className="home-release-note"><span className="home-release-icon"><Icon name="info" /></span><div><strong>Первая версия SOLYX</strong><p>Библиотека и загрузки уже представлены в интерфейсе. Официальные установщики появятся после подготовки и проверки сборок.</p></div><button type="button" className="button quiet" onClick={() => setActiveTab("downloads")}>Статус релизов <Icon name="arrow-right" /></button></div>
         </section>}
         {activeTab === "library" && <section className="panel library-page">
-          <div className="library-heading"><div><p className="eyebrow">YOUR COLLECTION</p><h2>Библиотека</h2><p className="muted">Место для приложений, игр и проектов, связанных с SOLYX.</p></div><span className="library-count">0 <small>установлено</small></span></div>
-          <div className="library-empty"><div className="empty-art"><Icon name="library" /></div><h3>Библиотека пока пуста</h3><p>Официальные приложения SOLYX ещё не опубликованы. Когда появятся проверенные сборки, они будут доступны здесь.</p><button type="button" className="button primary" onClick={() => setActiveTab("downloads")}><Icon name="download" />Посмотреть релизы</button></div>
-          <div className="library-footer-note"><Icon name="info" /><span>Пока нет доступных установщиков. Не скачивай сборки SOLYX из неизвестных источников.</span></div>
+          <div className="library-heading"><div><p className="eyebrow">YOUR COLLECTION</p><h2>Библиотека</h2><p className="muted">Официальные версии SOLYX из GitHub Releases. Игры с ПК появятся после подключения SOLYX Desktop.</p></div><span className="library-count">{releases.length} <small>релизов</small></span></div>
+          {releasesLoading ? <div className="library-empty"><div className="empty-art"><Icon name="download" /></div><h3>Обновляем библиотеку…</h3><p>Получаем опубликованные версии из официального репозитория.</p></div> : releases.length === 0 ? <div className="library-empty"><div className="empty-art"><Icon name="library" /></div><h3>{releasesError ? "Не удалось загрузить версии" : "Публичных релизов пока нет"}</h3><p>{releasesError || "Когда появится официальный релиз, он автоматически отобразится здесь."}</p><a className="button primary" href="https://github.com/robloxer2318-bit/SOLYX/releases" target="_blank" rel="noreferrer"><Icon name="external-link" />Открыть GitHub Releases</a></div> : <div className="release-list">{releases.map((release) => <article className="release-card" key={release.id}><div className="release-card-head"><div><span className="release-version">{release.tag_name}</span><h3>{release.name || release.tag_name}</h3><p>{new Date(release.published_at).toLocaleDateString("ru-RU")} · {release.prerelease ? "Предварительная версия" : "Релиз"}</p></div><a href={release.html_url} target="_blank" rel="noreferrer" aria-label="Открыть описание релиза"><Icon name="external-link" /></a></div><p className="release-description">{(release.body || "Описание версии не добавлено.").slice(0, 360)}</p><div className="release-assets">{release.assets.length ? release.assets.map((asset) => <a key={asset.name} href={asset.browser_download_url} target="_blank" rel="noreferrer"><Icon name="download" /><span><strong>{asset.name}</strong><small>{(asset.size / 1048576).toFixed(1)} МБ</small></span></a>) : <span className="hint">Файлы для скачивания не прикреплены.</span>}</div></article>)}</div>}
+          <div className="library-footer-note"><Icon name="info" /><span>Это каталог опубликованных файлов, а не список установленных приложений. Android не устанавливает Windows/Linux-программы.</span></div>
         </section>}
         {activeTab === "downloads" && <section className="panel downloads-page">
-          <div className="library-heading"><div><p className="eyebrow">DOWNLOAD CENTER</p><h2>Загрузки</h2><p className="muted">Официальные версии и история загрузок.</p></div><span className="download-state-pill"><i/> Нет активных загрузок</span></div>
-          <div className="downloads-empty"><div className="empty-art"><Icon name="download" /></div><h3>Пока нечего загружать</h3><p>Первый официальный установщик SOLYX ещё не опубликован. Мы добавим его сюда после проверки сборки.</p><a className="button quiet" href="https://github.com/robloxer2318-bit/SOLYX/releases" target="_blank" rel="noreferrer"><Icon name="external-link" />Открыть страницу релизов GitHub</a></div>
-          <div className="downloads-info-row"><span><Icon name="shield-check" /></span><div><strong>Скачивай только официальные файлы</strong><p>Перед публикацией каждый установщик должен пройти проверку и получить описание версии.</p></div></div>
+          <div className="library-heading"><div><p className="eyebrow">DOWNLOAD CENTER</p><h2>Загрузки</h2><p className="muted">Файлы и версии, доступные в официальных релизах.</p></div><span className="download-state-pill"><i/>{releasesLoading ? "Обновление…" : `${releases.reduce((sum, release) => sum + release.assets.length, 0)} файлов`}</span></div>
+          {releasesError && <div className="feedback error">{releasesError}</div>}
+          {releases.flatMap((release) => release.assets.map((asset) => ({...asset, releaseName: release.name || release.tag_name, releaseTag: release.tag_name}))).length === 0 ? <div className="downloads-empty"><div className="empty-art"><Icon name="download" /></div><h3>{releasesLoading ? "Загружаем файлы…" : "Файлов пока нет"}</h3><p>Когда в GitHub Releases будут опубликованы установщики или архивы, они появятся здесь.</p><a className="button quiet" href="https://github.com/robloxer2318-bit/SOLYX/releases" target="_blank" rel="noreferrer"><Icon name="external-link" />Открыть GitHub Releases</a></div> : <div className="release-assets download-assets">{releases.flatMap((release) => release.assets.map((asset) => ({...asset, releaseName: release.name || release.tag_name, releaseTag: release.tag_name}))).map((asset) => <a key={asset.browser_download_url} href={asset.browser_download_url} target="_blank" rel="noreferrer"><Icon name="download" /><span><strong>{asset.name}</strong><small>{asset.releaseTag} · {(asset.size / 1048576).toFixed(1)} МБ</small></span></a>)}</div>}
+          <div className="downloads-info-row"><span><Icon name="shield-check" /></span><div><strong>Только официальные файлы</strong><p>Список берётся из GitHub Releases репозитория SOLYX. Перед установкой проверяй название и описание сборки.</p></div></div>
         </section>}
         {activeTab === "account" && <section className="panel account-panel">
           <p className="eyebrow">ЕДИНЫЙ АККАУНТ</p>
