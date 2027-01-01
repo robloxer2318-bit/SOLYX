@@ -1,6 +1,16 @@
 # SOLYX for Android
 
-The Android app is a native Android shell around the existing SOLYX web interface, built with Capacitor. It uses the same web UI and backend as the website; it is not a separate native rewrite.
+SOLYX Android is a Capacitor app that opens the real SOLYX account application. It is not a separate native rewrite: Account, Guard, Workshop, Library and Downloads use the existing React client and its configured Supabase backend.
+
+## What is available in the Android client
+
+- **Account:** sign in, create an account, profile and account settings.
+- **Guard:** authenticator-based MFA setup and verification, using the configured Supabase Auth project.
+- **Workshop:** browse, search, download and publish community ZIP projects when the backend tables and Storage policies are configured.
+- **Library:** the client provides the library screen and empty state. A populated PC game/app library requires a future SOLYX Desktop sync service; Android cannot inspect or install Windows/Linux games directly.
+- **Downloads:** the client provides the downloads screen. A cross-device download queue requires the future Desktop sync service.
+
+The Android app opens the account application on launch. The public website remains the browser landing page.
 
 ## CI test APK
 
