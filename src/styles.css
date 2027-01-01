@@ -593,3 +593,23 @@ code { color: #d8c8ff; }
 .downloads-info-row{align-items:flex-start}
 @media(max-width:850px){.home-stats-grid,.home-shortcuts{grid-template-columns:1fr 1fr}.home-release-note{align-items:flex-start;flex-wrap:wrap}.home-release-note>.button{margin-left:49px}}
 @media(max-width:600px){.home-welcome{min-height:190px;padding:24px}.home-welcome-mark{right:12px;font-size:150px}.home-stats-grid,.home-shortcuts{grid-template-columns:1fr}.home-stat-card{padding:16px}.home-shortcut-card{min-height:175px}.library-heading{align-items:flex-start;flex-direction:column}.download-state-pill{white-space:normal}.library-empty,.downloads-empty{min-height:290px}}
+
+/* Release-backed Library and Downloads */
+.release-list{display:grid;gap:14px}
+.release-card{min-width:0;padding:19px;border:1px solid var(--line);border-radius:16px;background:rgba(20,16,31,.72)}
+.release-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.release-card-head>div{min-width:0}
+.release-version{display:inline-block;padding:5px 9px;border:1px solid rgba(196,168,255,.2);border-radius:8px;color:#d4c2ff;background:rgba(167,139,250,.1);font:700 10px ui-monospace,monospace}
+.release-card h3{margin:9px 0 4px;color:#f5f0ff;font:800 17px Manrope,sans-serif;overflow-wrap:anywhere}
+.release-card-head p{margin:0;color:var(--muted);font-size:10px}
+.release-card-head>a{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;color:#c4a8ff}
+.release-description{margin:14px 0;color:#b9b1c8;font-size:11px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.release-assets{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px}
+.release-assets>a{min-width:0;display:flex;align-items:center;gap:11px;padding:12px;border:1px solid var(--line);border-radius:11px;color:#eee8fb;background:rgba(255,255,255,.025);text-decoration:none}
+.release-assets>a:hover{border-color:var(--line-strong);background:rgba(167,139,250,.07)}
+.release-assets>a>.ui-icon{flex:0 0 17px;color:#c4a8ff}
+.release-assets>a>span{min-width:0;display:grid;gap:4px}
+.release-assets strong{font-size:11px;overflow-wrap:anywhere}
+.release-assets small{color:var(--muted);font-size:10px}
+.download-assets{grid-template-columns:1fr}
+@media(max-width:600px){.release-card{padding:14px}.release-assets{grid-template-columns:1fr}}
